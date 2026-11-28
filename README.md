@@ -28,3 +28,7 @@ gops sys new            # 在空目录里生成 sys/ 骨架
 - `WARP_HUB_DB_URL`、`WARP_HUB_ADMIN_TOKEN`
 - 各云 push 凭据：`TCR_USERNAME` / `TCR_PASSWORD`、`ACR_*`、`SWR_*`（按目标登记）
 - 全部走 `${SEC_…}` / 栈的 `sec-value.yml`，不写入任何入库文件。
+
+## 设计
+
+需求与方案见 [`../warp-hub-ctrl/docs/artifact-and-image-distribution.md`](../warp-hub-ctrl/docs/artifact-and-image-distribution.md)。
