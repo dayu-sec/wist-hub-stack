@@ -120,6 +120,9 @@ TCR_NAMESPACE="$(text_like WARP_HUB_TCR_NAMESPACE "$(need WARP_HUB_TCR_NAMESPACE
 COS_REGION="$(text_like WARP_HUB_COS_REGION "$(need WARP_HUB_COS_REGION)")"
 COS_BUCKET="$(text_like WARP_HUB_COS_BUCKET "$(need WARP_HUB_COS_BUCKET)")"
 COS_PREFIX="$(text_like WARP_HUB_COS_PREFIX "$(need WARP_HUB_COS_PREFIX)")"
+# 开放面对外基址：可空；去掉末尾 `/`，让拼接的稳定链接不会出现 `//`。
+OPEN_PUBLIC_BASE_URL="$(text_like OPEN_PUBLIC_BASE_URL "${OPEN_PUBLIC_BASE_URL:-}")"
+OPEN_PUBLIC_BASE_URL="${OPEN_PUBLIC_BASE_URL%/}"
 
 # ── 条件开关：只认“真的配了” ────────────────────────────────────────────
 TARGETS_ENABLED=false
