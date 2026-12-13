@@ -2,9 +2,9 @@ system:
 - name: WARP_HUB_REGISTRY
   value: ghcr.io/dayu-sec
 - name: WARP_HUB_CTRL_IMAGE_TAG
-  value: v0.1.0-alpha
+  value: v0.1.0-alpha.2
 - name: WARP_HUB_WEB_IMAGE_TAG
-  value: v0.1.0-alpha
+  value: v0.1.0-alpha.2
 - name: PG_REGISTRY
   value: docker.io/library
 - name: PG_IMAGE_TAG
@@ -19,6 +19,12 @@ system:
   value: 127.0.0.1
 - name: CREDENTIALS_HOST_PORT
   value: 19303
+- name: OPEN_BIND_IP
+  value: 127.0.0.1
+- name: OPEN_HOST_PORT
+  value: 19301
+- name: OPEN_PUBLIC_BASE_URL
+  value: ''
 - name: WARP_HUB_PG_DB
   value: warp_hub
 - name: WARP_HUB_PG_USER

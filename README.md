@@ -9,10 +9,13 @@
 | 服务 | 说明 | 端口（宿主） |
 |---|---|---|
 | `web` | `warp-hub-web`：只读控制台（nginx 静态 + 同源反代 `/api`、`/healthz` → ctrl），TLS 在这里终结 | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 443 |
-| `ctrl` | `warp-hub-ctrl`：分发引擎 + 管理面；唯一持有各云 push 凭据的进程；wist-cred 的验证方 | `${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}` → 3103（mTLS） |
+| `ctrl` | `warp-hub-ctrl`：分发引擎 + 管理面；唯一持有各云 push 凭据的进程；wist-cred 的验证方 | `${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}` → 3103（mTLS）、`${OPEN_BIND_IP}:${OPEN_HOST_PORT}` → 19301（开放面） |
 | `pg` | 账本（`hub_run` / `hub_target` / `hub_blob` / `hub_object`） | 仅 compose 网络 |
 
 管理面（19300）与 PG（5432）**不映射宿主端口**：浏览器只跟 web 说话。
+开放面（容器内 19301）是**另一份契约**（`/open/v1/*`）：令牌同样由 wist-cred 签发，
+但角色是 `download` 且必须声明 `resources.components`；默认只绑回环，要对外发布时改
+`OPEN_BIND_IP`，建议单独一个下载域名。
 
 ## 部署
 
@@ -62,6 +65,10 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 
 ctrl 是 wist-cred 的验证方（X）：cred 通过 mTLS 把授权摘要推到 `:3103`，ctrl 只存 sha256；
 管理面认 `Authorization: Bearer wcr_…`，`read` 角色能认证但进不了管理面（403）。
+开放面（`/open/v1/*`）认 `download` 角色，且凭据必须带 `resources.components`。
+
+**零信任**：两个面都是逐请求验凭据；绑定内网 IP / 防火墙只是纵深防御。唯一匿名路由是
+`/livez`（只回 `{"status":"ok"}`），容器健康检查也用它（`/healthz` 现在要令牌）。
 
 1. 在 cred 页面建认证系统（名字就是 audience）：**`warp-hub`**；
    收数地址填 `https://<本机>:${CREDENTIALS_HOST_PORT}/api/v1/internal/credentials`。
@@ -69,13 +76,14 @@ ctrl 是 wist-cred 的验证方（X）：cred 通过 mTLS 把授权摘要推到 
 
    ```bash
    curl -fsSLk 'https://<cred>:4444/enroll/<券>/join.sh' \
-     | bash -s -- --dir './identity/hub/cred' --roles admin,read
+     | bash -s -- --dir './identity/hub/cred' --roles admin,read,download
    ```
 
-3. 再跑一次 `gops sys localize`（检测到 `identity/hub/cred/cred.toml` 后渲染 `[credentials]`），
-   然后 `gops run start`（或 `gops run stop && gops run start`）。
-4. 验收：`curl -k https://localhost:19443/healthz` 的 `credentials.registered` 非 0；
-   用 `wcr_…` 登 Web 应 200，用 `read` 角色应 403。
+3. 再跑一次 `gops sys localize`（检测到 `identity/hub/cred/cred.toml` 后渲染 `[credentials]`
+   与 `[open]`），然后 `gops run start`（或 `gops run stop && gops run start`）。
+4. 验收：带令牌请求 `https://localhost:19443/healthz` 的 `credentials.registered` 非 0；
+   用 `wcr_…`（admin）登 Web 应 200，用 `read` 角色应 403；
+   开放面用 `download` 角色（带 `resources.components`）请求 `/open/v1/meta` 应 200。
 
 ## 门禁
 

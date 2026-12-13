@@ -50,6 +50,19 @@ file = "/cred/cred.toml"
 listen_addr = "0.0.0.0:3103"
 store_path = "/var/lib/warp-hub/credentials.json"
 required_roles = ["admin"]
+# 角色 → 有效期上限（秒）：凭据是 cred 签的，但用多久算有效是本服务的决定。
+# download 是给站点的长时间凭证（≤ 30 天），admin 收回 24 小时。
+max_ttl_by_role = { admin = 86400, download = 2592000 }
+
+# 开放面（站点 / 安装脚本）：与管理面分监听。
+# 令牌**只来自 wist-cred**（download 角色 + resources.components），这里不配任何令牌。
+[open]
+listen_addr = "0.0.0.0:19301"
+required_roles = ["download"]
+allow_admin = true
+{{#if open_public_base_url}}
+public_base_url = "{{open_public_base_url}}"
+{{/if}}
 {{/if}}
 
 # ── 源：只有登记过的组件能被分发（allowlist）──────────────────────────────

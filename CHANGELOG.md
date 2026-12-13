@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 0.1.0-alpha.2 · 2026-12-13
+
+### 变更（开放面分离 + 零信任）
+
+- ctrl 起两个监听：管理面 `/api/*`（控制台）与开放面 `/open/v1/*`（站点 / 安装脚本）。
+  栈里新增 `OPEN_BIND_IP` / `OPEN_HOST_PORT` / `OPEN_PUBLIC_BASE_URL`（默认回环）。
+- 开放面令牌由 wist-cred 签发（`download` 角色 + `resources.components`），栈不存任何站点令牌；
+  `[open]` 只在 cred 接入后（`cred_enabled`）渲染，与 `[credentials]` 同生同死。
+- 容器健康检查从 `/healthz` 改为 `/livez`（`/healthz` 现在要令牌）。
+- 渲染值新增 `open_public_base_url`；`max_ttl_by_role` 写进 `[credentials]`。
+
 ## 0.1.0 · 2026-12-05
 
 ### 新增（首个可部署栈）

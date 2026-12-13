@@ -15,9 +15,9 @@ system:
   - name: WARP_HUB_REGISTRY
     value: ghcr.io/dayu-sec
   - name: WARP_HUB_CTRL_IMAGE_TAG
-    value: v0.1.0-alpha
+    value: v0.1.0-alpha.2
   - name: WARP_HUB_WEB_IMAGE_TAG
-    value: v0.1.0-alpha
+    value: v0.1.0-alpha.2
 
   - name: PG_REGISTRY
     value: docker.io/library
@@ -42,6 +42,17 @@ system:
     value: 127.0.0.1
   - name: CREDENTIALS_HOST_PORT
     value: 19303
+
+  # 开放面（站点 / 安装脚本）：与管理面**分监听**。令牌同样来自 wist-cred
+  # （`download` 角色 + `resources.components`），这里不配任何站点令牌。
+  # 默认只绑回环；要对外发布时改成公网 / 反向代理的地址。
+  - name: OPEN_BIND_IP
+    value: 127.0.0.1
+  - name: OPEN_HOST_PORT
+    value: 19301
+  # 对外基址（如 `https://dl.example.com`），用于拼稳定下载链接；留空只回相对路径。
+  - name: OPEN_PUBLIC_BASE_URL
+    value: ''
 
   # 账本（PG）库名 / 用户。口令**不在这里**：init-stack.sh 幂等生成
   # `SEC_WARP_HUB_PG_PASSWORD` 写进 `.wist/sec-value.yml`，compose 引 `${SEC_…}`，

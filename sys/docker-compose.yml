@@ -54,6 +54,9 @@ services:
       # mTLS 收数监听：`wist-cred` 推授权摘要过来。
       # 只绑 BIND_IP；没有它就只能用已登记的旧凭据（新签发的一律 401）。
       - "${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}:3103"
+      # 开放面（站点 / 安装脚本）：令牌由 wist-cred 签发。
+      # 默认只绑回环；对外发布时改 OPEN_BIND_IP，或者前面放反向代理 / 独立域名。
+      - "${OPEN_BIND_IP}:${OPEN_HOST_PORT}:19301"
     volumes:
       # 渲染出的配置（读）+ 运行期「添加源」写 `<配置名>.d/<component>.toml`（写）。
       # 整目录 rw：覆盖层就在它下面，分开挂会让 ro 父目录里嵌一个 rw 子目录，
@@ -67,8 +70,9 @@ services:
       # 凭据摘要表（只存 sha256）：验证侧私有状态，重启不丢、不进 PG。
       - ${WARP_HUB_STORE_DIR:-./data/ctrl}:/var/lib/warp-hub
     healthcheck:
-      # 镜像里只有 busybox（没有 curl）。
-      test: ["CMD", "/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:19300/healthz"]
+      # 镜像里只有 busybox（没有 curl）。`/livez` 是唯一匿名路由（零信息量）；
+      # `/healthz` 要令牌，不能当容器健康检查。
+      test: ["CMD", "/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:19300/livez"]
       interval: 10s
       timeout: 3s
       retries: 12

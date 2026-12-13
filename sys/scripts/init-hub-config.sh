@@ -149,7 +149,7 @@ if [ -f "${CRED_FILE}" ]; then
 else
   note "没有 ${CRED_FILE}：不渲染 [credentials]，管理面只认 break-glass 口令"
   note "  → 跑接入命令后再 localize 一次即可切到 wcr_… 凭据："
-  note "    curl -fsSLk 'https://<cred>/enroll/<券>/join.sh' | bash -s -- --dir './identity/hub/cred' --roles admin,read"
+  note "    curl -fsSLk 'https://<cred>/enroll/<券>/join.sh' | bash -s -- --dir './identity/hub/cred' --roles admin,read,download"
 fi
 
 # ── 写渲染值（内容一致就不落盘）────────────────────────────────────────────
@@ -167,6 +167,7 @@ cat >"${TMP}" <<EOF
   "cos_enabled": ${COS_ENABLED},
   "releases_enabled": ${RELEASES_ENABLED},
   "cred_enabled": ${CRED_ENABLED},
+  "open_public_base_url": "${OPEN_PUBLIC_BASE_URL:-}",
   "tcr_registry": "${TCR_REGISTRY}",
   "tcr_namespace": "${TCR_NAMESPACE}",
   "cos_region": "${COS_REGION}",
