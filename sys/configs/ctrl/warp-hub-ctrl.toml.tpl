@@ -53,19 +53,21 @@ required_roles = ["admin"]
 # 角色 → 有效期上限（秒）：凭据是 cred 签的，但用多久算有效是本服务的决定。
 # download 是给站点的长时间凭证（≤ 30 天），admin 收回 24 小时。
 max_ttl_by_role = { admin = 86400, download = 2592000 }
+{{/if}}
 
-# 开放面（站点 / 安装脚本）：与管理面分监听。
-# 令牌**只来自 wist-cred**（download 角色 + resources.components），这里不配任何令牌。
+# 开放面（站点 / 安装脚本）：与控制台分监听。
+#
+# **这一段始终渲染**：对外基址是部署事实，页面要能显示真实地址（而不是占位符）。
+# 但 listener 只有在 `[credentials]` 存在时才启动——Token 只来自 wist-cred，
+# 没有 cred 就没有可验证的令牌，端口绑上去也没有意义（`enabled=false`）。
 [open]
 listen_addr = "0.0.0.0:19301"
 required_roles = ["download"]
 allow_admin = true
 # 对外 TLS 探活的额外信任锚：只信栈自己的 web CA（不是「接受任意证书」）。
 probe_ca_file = "/certs/public/web-ca.crt.pem"
-{{#if open_public_base_url}}
+# 只写主机名也行（ctrl 运行时补 https://）；空 = 页面用占位符、TLS 探活 not_configured。
 public_base_url = "{{open_public_base_url}}"
-{{/if}}
-{{/if}}
 
 # ── 源：只有登记过的组件能被分发（allowlist）──────────────────────────────
 # ghcr 公开包不需要凭据；私有包要在 `values/` 之外的密钥文件里补，或先在 Web 里加源。

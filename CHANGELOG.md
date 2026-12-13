@@ -4,6 +4,9 @@
 
 ### 新增（独立开放面入口）
 
+- `[open]` **常驻渲染**（public_base_url 为空也保留段）：接入 cred 前页面就能显示真实基址，
+  listener 仍由 `[credentials]` 是否存在决定是否启动。
+
 - 新增 `open` 服务（复用 `warp-hub-web` 镜像）：只代理 `/open/v1/*` 与 `/livez`，其余 404；
   ctrl 的 19301 不再发布到宿主。
 - 变量：`OPEN_HOST_PORT` 默认改 19445（入口宿主端口）、新增 `OPEN_DOMAIN`（web 叶证书的
