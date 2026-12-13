@@ -49,6 +49,12 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 
 ## 密钥（`.wist/sec-value.yml`，0640）
 
+> 文件里的键**带不带 `SEC_` 前缀都行**：orion-sec 会把键大写并补上 `SEC_`
+> （`normalize_sec_key`），栈脚本也按同一口径匹配。惯例是写小写原名（`tcr_username`）。
+> 纯数字的值要加引号（YAML 会把它解析成 number，`gops` 拒收非字符串）。
+
+
+
 | 键 | 谁生成 | 作用 |
 |---|---|---|
 | `SEC_WARP_HUB_ADMIN_TOKEN` | `init-stack.sh`（幂等） | break-glass 管理口令（Web 登录的应急入口） |

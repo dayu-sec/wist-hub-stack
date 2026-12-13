@@ -56,7 +56,9 @@ services:
       - "${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}:3103"
       # 开放面（站点 / 安装脚本）：令牌由 wist-cred 签发。
       # 默认只绑回环；对外发布时改 OPEN_BIND_IP，或者前面放反向代理 / 独立域名。
-      - "${OPEN_BIND_IP}:${OPEN_HOST_PORT}:19301"
+      # 给默认值：旧 `.env` 里还没这两个键时，`${VAR}` 会插成空字符串，
+      # compose 就会随机发布到 `0.0.0.0:<随机端口>`——等于意外开公网。
+      - "${OPEN_BIND_IP:-127.0.0.1}:${OPEN_HOST_PORT:-19301}:19301"
     volumes:
       # 渲染出的配置（读）+ 运行期「添加源」写 `<配置名>.d/<component>.toml`（写）。
       # 整目录 rw：覆盖层就在它下面，分开挂会让 ro 父目录里嵌一个 rw 子目录，

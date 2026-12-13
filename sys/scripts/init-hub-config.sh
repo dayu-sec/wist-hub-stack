@@ -93,6 +93,9 @@ sec_has() {
     name="${line%%:*}"
     value="${line#*:}"
     name="$(printf '%s' "${name}" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+    # 与 orion-sec 的 normalize_sec_key 同口径：缺前缀就补 SEC_。
+    # 密钥文件里写 `tcr_username` 或 `SEC_TCR_USERNAME` 都算命中。
+    case "${name}" in SEC_*) ;; *) name="SEC_${name}" ;; esac
     [ "${name}" = "${wanted}" ] || continue
     value="${value#"${value%%[![:space:]]*}"}"
     value="${value%"${value##*[![:space:]]}"}"

@@ -78,6 +78,12 @@ server {
         proxy_read_timeout 10s;
     }
 
+    # 开放面是**另一个监听**（/open/v1/*）：控制台入口不代理它，
+    # 显式 404——不要让 SPA 回退把 "开放面在控制台后面" 演成真的。
+    location /open {
+        return 404;
+    }
+
     # SPA 路由回退。图标与入口 HTML 不缓存（换版本后要能立刻拿到新 bundle）。
     location ~* ^/(favicon\.(svg|ico)|apple-touch-icon\.png)$ {
         add_header Cache-Control "no-cache, max-age=0, must-revalidate";

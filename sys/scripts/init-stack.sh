@@ -95,10 +95,15 @@ gen_secret() {
 
 # 返回 0 = 本次新生成。
 ensure_secret() {
-  local name="$1"
-  if grep -q "^${name}:" "${SEC_FILE}"; then
-    return 1
-  fi
+  local name existing
+  name="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
+  case "${name}" in SEC_*) ;; *) name="SEC_${name}" ;; esac
+  # 已存在就跳过：带不带 SEC_ 前缀都算（orion-sec 两种写法等价）。
+  for existing in "${name}" "${name#SEC_}"; do
+    if grep -qi "^${existing}[[:space:]]*:" "${SEC_FILE}"; then
+      return 1
+    fi
+  done
   printf '%s: %s\n' "${name}" "$(gen_secret "${name}")" >>"${SEC_FILE}"
   align_ro_perms "${SEC_FILE}" file || true
   return 0
