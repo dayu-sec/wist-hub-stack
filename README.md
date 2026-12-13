@@ -10,12 +10,14 @@
 |---|---|---|
 | `web` | `warp-hub-web`：只读控制台（nginx 静态 + 同源反代 `/api`、`/healthz` → ctrl），TLS 在这里终结 | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 443 |
 | `ctrl` | `warp-hub-ctrl`：分发引擎 + 管理面；唯一持有各云 push 凭据的进程；wist-cred 的验证方 | `${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}` → 3103（mTLS）、`${OPEN_BIND_IP}:${OPEN_HOST_PORT}` → 19301（开放面） |
+| `open` | 开放面入口（nginx，复用 web 镜像）：只代理 `/open/v1/*` 与 `/livez` → ctrl:19301，其余 404 | `${OPEN_BIND_IP}:${OPEN_HOST_PORT}` → 443 |
 | `pg` | 账本（`hub_run` / `hub_target` / `hub_blob` / `hub_object`） | 仅 compose 网络 |
 
 管理面（19300）与 PG（5432）**不映射宿主端口**：浏览器只跟 web 说话。
-开放面（容器内 19301）是**另一份契约**（`/open/v1/*`）：令牌同样由 wist-cred 签发，
-但角色是 `download` 且必须声明 `resources.components`；默认只绑回环，要对外发布时改
-`OPEN_BIND_IP`，建议单独一个下载域名。
+开放面是**另一份契约**（`/open/v1/*`）：令牌同样由 wist-cred 签发，但角色是 `download`
+且必须声明 `resources.components`。它走**独立入口** `open`（crt 的 19301 只在 compose
+网络内）：`OPEN_DOMAIN` 追加到 web 叶证书的 SAN，`OPEN_PUBLIC_BASE_URL` 是对外基址
+（OpenAPI servers + TLS 探活都用它），`ctrl` 挂载 `identity/web` 只给探活做信任锚。
 
 ## 部署
 

@@ -44,6 +44,7 @@ mkdir -p \
   "${STACK_ROOT}/configs/ctrl" \
   "${STACK_ROOT}/configs/ctrl/warp-hub-ctrl.d" \
   "${STACK_ROOT}/configs/web" \
+  "${STACK_ROOT}/configs/open" \
   "${STACK_ROOT}/.wist" \
   "${STACK_ROOT}/identity/web" \
   "${STACK_ROOT}/identity/hub/cred"
@@ -148,10 +149,12 @@ fi
 # 4) 前端 TLS：唯一浏览器入口在 web 容器里终结，没有证书 nginx 起不来。
 #    已有证书则幂等复用（CA 只建一次），并打印「该导哪份 CA」。
 DOMAIN="${WEB_DOMAIN:-localhost}"
+# 开放面入口共用同一张叶：把 OPEN_DOMAIN 作为额外 SAN，导入一次 web CA 两边都可信。
+OPEN_SAN="${OPEN_DOMAIN:-}"
 if [ -x "${STACK_ROOT}/sys/scripts/init-web-tls.sh" ]; then
-  bash "${STACK_ROOT}/sys/scripts/init-web-tls.sh" "$DOMAIN" "${STACK_ROOT}/identity/web" >/dev/null \
+  bash "${STACK_ROOT}/sys/scripts/init-web-tls.sh" "$DOMAIN" "${STACK_ROOT}/identity/web" "$OPEN_SAN" >/dev/null \
     || { echo "  ✗ 生成 web TLS 证书失败（缺 openssl？）" >&2; exit 1; }
-  note "web TLS: ${STACK_ROOT}/identity/web（SAN: ${DOMAIN},localhost,127.0.0.1）"
+  note "web TLS: ${STACK_ROOT}/identity/web（SAN: ${DOMAIN},localhost,127.0.0.1${OPEN_SAN:+,${OPEN_SAN}}）"
 else
   note "⚠ 缺少 sys/scripts/init-web-tls.sh：web 容器会因缺证书起不来"
 fi

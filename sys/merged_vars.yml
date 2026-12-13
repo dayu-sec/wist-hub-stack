@@ -22,7 +22,9 @@ system:
 - name: OPEN_BIND_IP
   value: 127.0.0.1
 - name: OPEN_HOST_PORT
-  value: 19301
+  value: 19445
+- name: OPEN_DOMAIN
+  value: ''
 - name: OPEN_PUBLIC_BASE_URL
   value: ''
 - name: WARP_HUB_PG_DB

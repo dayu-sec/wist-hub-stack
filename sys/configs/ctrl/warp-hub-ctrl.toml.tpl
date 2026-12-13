@@ -60,6 +60,8 @@ max_ttl_by_role = { admin = 86400, download = 2592000 }
 listen_addr = "0.0.0.0:19301"
 required_roles = ["download"]
 allow_admin = true
+# 对外 TLS 探活的额外信任锚：只信栈自己的 web CA（不是「接受任意证书」）。
+probe_ca_file = "/certs/public/web-ca.crt.pem"
 {{#if open_public_base_url}}
 public_base_url = "{{open_public_base_url}}"
 {{/if}}

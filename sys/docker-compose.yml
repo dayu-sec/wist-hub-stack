@@ -54,11 +54,7 @@ services:
       # mTLS 收数监听：`wist-cred` 推授权摘要过来。
       # 只绑 BIND_IP；没有它就只能用已登记的旧凭据（新签发的一律 401）。
       - "${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}:3103"
-      # 开放面（站点 / 安装脚本）：令牌由 wist-cred 签发。
-      # 默认只绑回环；对外发布时改 OPEN_BIND_IP，或者前面放反向代理 / 独立域名。
-      # 给默认值：旧 `.env` 里还没这两个键时，`${VAR}` 会插成空字符串，
-      # compose 就会随机发布到 `0.0.0.0:<随机端口>`——等于意外开公网。
-      - "${OPEN_BIND_IP:-127.0.0.1}:${OPEN_HOST_PORT:-19301}:19301"
+      # 开放面的 19301 **不发布到宿主**：对外只走 `open` 入口（TLS + 只代理 /open/v1）。
     volumes:
       # 渲染出的配置（读）+ 运行期「添加源」写 `<配置名>.d/<component>.toml`（写）。
       # 整目录 rw：覆盖层就在它下面，分开挂会让 ro 父目录里嵌一个 rw 子目录，
@@ -71,6 +67,8 @@ services:
       - ./identity/hub/cred:/cred:ro
       # 凭据摘要表（只存 sha256）：验证侧私有状态，重启不丢、不进 PG。
       - ${WARP_HUB_STORE_DIR:-./data/ctrl}:/var/lib/warp-hub
+      # 开放面入口的 web CA：只给 TLS 探活做信任锚（`[open].probe_ca_file`）。
+      - ./identity/web:/certs:ro
     healthcheck:
       # 镜像里只有 busybox（没有 curl）。`/livez` 是唯一匿名路由（零信息量）；
       # `/healthz` 要令牌，不能当容器健康检查。
@@ -97,6 +95,28 @@ services:
       - ./identity/web:/certs:ro
     healthcheck:
       # 走 80 的 /healthz（不打后端、不受证书影响）。
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  # 开放面入口：与控制台**分监听、分入口**。
+  # 复用 web 镜像（nginx），只换一份配置：/open/v1/* 与 /livez → ctrl:19301，其余 404。
+  open:
+    container_name: warp-hub-stack-open
+    image: ${WARP_HUB_REGISTRY}/warp-hub-web:${WARP_HUB_WEB_IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      ctrl:
+        condition: service_healthy
+    ports:
+      - "${OPEN_BIND_IP}:${OPEN_HOST_PORT}:443"
+    volumes:
+      - ./configs/open/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # 与控制台共用一套证书（web CA 签的叶，SAN 含 OPEN_DOMAIN）。
+      - ./identity/web:/certs:ro
+    healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
       interval: 10s
       timeout: 3s

@@ -10,8 +10,12 @@
 #   改成 CA + 叶后：把 **CA 导入一次**，之后凡是它签的叶浏览器自动接受，换叶零动作。
 #
 # 用法：
-#   scripts/init-web-tls.sh <域名> [身份目录]
+#   scripts/init-web-tls.sh <域名> [身份目录] [额外 SAN，逗号分隔]
 #     scripts/init-web-tls.sh field.example.com
+#     scripts/init-web-tls.sh localhost identity/web hub.dev.wist.lab
+#
+# 额外 SAN 用于同一张叶证书同时服务控制台与**开放面入口**（两个监听、两个域名，
+# 但共用一套 web CA；浏览器/探活只需要导入一次 CA）。
 #
 # 生成（幂等）——身份目录下分公开/私密两半（公开进 contract、私密进 backup）：
 #   <身份>/public/web-ca.crt.pem     # CA 证书（信任锚）：**只建一次，绝不重生成**
@@ -37,8 +41,9 @@ set -euo pipefail
 trap 'echo "$0 失败：第 ${LINENO} 行（退出码 $?）" >&2' ERR
 
 
-DOMAIN="${1:?用法: $0 <域名> [身份目录]}"
+DOMAIN="${1:?用法: $0 <域名> [身份目录] [额外 SAN，逗号分隔]}"
 OUT_DIR="${2:-identity/web}"
+EXTRA_SANS="${3:-}"
 CERT_DAYS="${CERT_DAYS:-365}"
 CA_DAYS="${CA_DAYS:-3650}"
 
@@ -87,6 +92,19 @@ else
   note "已建 web CA（信任锚，私钥务必备份）：${CA_CRT}"
 fi
 
+# SAN 串：主域名 + localhost + 127.0.0.1 + 额外域名（开放面入口）
+SAN_ENTRIES="DNS:${DOMAIN},DNS:localhost,IP:127.0.0.1"
+SAN_NAMES="${DOMAIN} localhost"
+if [[ -n "$EXTRA_SANS" ]]; then
+  IFS=',' read -r -a extra_list <<< "$EXTRA_SANS"
+  for item in "${extra_list[@]}"; do
+    item="${item//[[:space:]]/}"
+    [[ -n "$item" ]] || continue
+    SAN_ENTRIES="${SAN_ENTRIES},DNS:${item}"
+    SAN_NAMES="${SAN_NAMES} ${item}"
+  done
+fi
+
 # ② 叶证书（由 CA 签发；缺 / 与当前 CA 不对应 / SAN 缺域名 → 重签）
 #    SAN 固定带上 localhost 与 127.0.0.1：`https://localhost:8443` 是现场最常用的入口。
 leaf_ok=0
@@ -98,17 +116,19 @@ if [[ -f "$CRT" && -f "$KEY" ]] \
   #   2. 子串匹配：SAN 为 `x.${DOMAIN}.evil.net` 也算命。
   # 读不出 SAN（rc=2）告警并重签（幂等），不静默放过也不静默退出。
   san_rc=0
-  wist_san_covers_domain "$CRT" "$DOMAIN" || san_rc=$?
+  for name in $SAN_NAMES; do
+    wist_san_covers_domain "$CRT" "$name" || { san_rc=$?; break; }
+  done
   case "$san_rc" in
     0) leaf_ok=1 ;;
     2) echo "  [WARN] 读不出叶证书 SAN（openssl: $(wist_openssl_desc)），按「缺域名」重签：${CRT}" >&2 ;;
   esac
 fi
 if [[ "$leaf_ok" == 1 ]]; then
-  note "叶证书已由当前 CA 签发且含域名 ${DOMAIN}，跳过：${CRT}"
+  note "叶证书已由当前 CA 签发且含域名 ${SAN_NAMES}，跳过：${CRT}"
 else
   if [[ -f "$CRT" ]]; then
-    note "已有叶证书与当前 CA 不对应或缺域名 ${DOMAIN}，重签"
+    note "已有叶证书与当前 CA 不对应或缺域名（${SAN_NAMES}），重签"
   fi
   if [[ ! -f "$KEY" ]]; then
     openssl genrsa -out "$KEY" 2048 >/dev/null 2>&1
@@ -120,14 +140,14 @@ else
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:${DOMAIN},DNS:localhost,IP:127.0.0.1
+subjectAltName=${SAN_ENTRIES}
 EOF
   openssl req -new -key "$KEY" -out "$csr" -subj "/CN=${DOMAIN}" >/dev/null 2>&1
   openssl x509 -req -in "$csr" -CA "$CA_CRT" -CAkey "$CA_KEY" \
     -CAserial "$SRL" -CAcreateserial \
     -out "$CRT" -days "$CERT_DAYS" -sha256 -extfile "$ext" >/dev/null 2>&1
   rm -f "$csr" "$ext"
-  note "已用 web CA 签发叶证书：${CRT}（SAN: ${DOMAIN},localhost,127.0.0.1）"
+  note "已用 web CA 签发叶证书：${CRT}（SAN: ${SAN_NAMES}）"
 fi
 
 # ③ 把"要让浏览器免提示该导哪一份"递到手上（每轮都打：没导过的机器就是靠这几行做的）

@@ -43,14 +43,19 @@ system:
   - name: CREDENTIALS_HOST_PORT
     value: 19303
 
-  # 开放面（站点 / 安装脚本）：与管理面**分监听**。令牌同样来自 wist-cred
-  # （`download` 角色 + `resources.components`），这里不配任何站点令牌。
-  # 默认只绑回环；要对外发布时改成公网 / 反向代理的地址。
+  # 开放面（站点 / 安装脚本）：与管理面**分监听、分入口**。
+  # 入口是一个独立 nginx（只代理 /open/v1/* 与 /livez），宿主发布 `OPEN_BIND_IP:OPEN_HOST_PORT`。
+  # ctrl 的 19301 只在 compose 网络内（不对宿主发布）。
   - name: OPEN_BIND_IP
     value: 127.0.0.1
   - name: OPEN_HOST_PORT
-    value: 19301
-  # 对外基址（如 `https://dl.example.com`），用于拼稳定下载链接；留空只回相对路径。
+    value: 19445
+  # 开放面入口证书的额外 SAN（与控制台共用一套 web CA，导入一次 CA 即可）。
+  # 留空 = 入口只认 WEB_DOMAIN / localhost（本地联调用）。
+  - name: OPEN_DOMAIN
+    value: ''
+  # 对外基址（如 `https://dl.example.com`）：OpenAPI servers + TLS 探活都用它。
+  # 只写主机名也行（运行时按 https:// 补）；留空 = 不拼绝对地址、TLS 探活 not_configured。
   - name: OPEN_PUBLIC_BASE_URL
     value: ''
 

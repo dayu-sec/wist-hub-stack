@@ -10,6 +10,7 @@ mod operators {
   //   ① 备料渲染值（脚本，不用 GXL printf：GXL 字符串不还原 \"，dash 会写出非法 JSON）；
   //   ② 渲染 ctrl 配置（[[targets]] / [credentials] 由“密钥是否真的配了”决定）；
   //   ③ 渲染 web 站点配置（无渲染值，走 tpl 只为“跟版本走”）；
+  //   ③.5 渲染开放面入口配置（控制台与开放面两个入口、两份契约）；
   //   ④ 运行态备料（目录 / 密钥 / cred 材料自检 / web TLS），幂等；
   //   ⑤ 宿主 bind 属主对齐 —— 必须在 `gops run start` 之前。
   flow localize {
@@ -24,6 +25,13 @@ mod operators {
     gx.tpl (
       tpl  : "./sys/configs/web/nginx.conf.tpl",
       dst  : "./configs/web/nginx.conf",
+      data : "{}"
+    );
+
+    // 开放面入口（独立 nginx）：只代理 /open/v1/* 与 /livez。
+    gx.tpl (
+      tpl  : "./sys/configs/open/nginx.conf.tpl",
+      dst  : "./configs/open/nginx.conf",
       data : "{}"
     );
 

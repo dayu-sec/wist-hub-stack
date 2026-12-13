@@ -2,6 +2,14 @@
 
 ## 0.1.0-alpha.2 · 2026-12-13
 
+### 新增（独立开放面入口）
+
+- 新增 `open` 服务（复用 `warp-hub-web` 镜像）：只代理 `/open/v1/*` 与 `/livez`，其余 404；
+  ctrl 的 19301 不再发布到宿主。
+- 变量：`OPEN_HOST_PORT` 默认改 19445（入口宿主端口）、新增 `OPEN_DOMAIN`（web 叶证书的
+  额外 SAN）；`OPEN_PUBLIC_BASE_URL` 建议写 `https://<域名>:<端口>`。
+- `[open].probe_ca_file` 指向 `/certs/public/web-ca.crt.pem`，TLS 探活只信栈自己的 CA。
+
 ### 变更（开放面分离 + 零信任）
 
 - ctrl 起两个监听：管理面 `/api/*`（控制台）与开放面 `/open/v1/*`（站点 / 安装脚本）。
