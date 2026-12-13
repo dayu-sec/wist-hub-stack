@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+# 结构对齐 `wist-field-stack` 的 release.yml：本栈**不含二进制 / 镜像** ——
+# `warp-hub-ctrl` / `warp-hub-web` 由各自仓的流水线推 ghcr.io，本栈只发部署包。
+jobs:
+  # 发布前必须先能「装得起来」：compose 能渲染 + 脚本能过 shellcheck + 回归测试通过。
+  verify:
+    name: Verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # 用入库的 `.env.example`（产品默认）渲染；现场 `.env` 是 localize 生成物、不入库。
+      # 少一个变量这里就报，避免发出一个「现场一 up 就缺变量」的包。
+      - name: Render compose
+        run: |
+          docker compose --env-file .env.example \
+            -f sys/docker-compose.yml --project-directory . config > /dev/null
+
+      - name: Shellcheck
+        run: |
+          command -v shellcheck >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y shellcheck)
+          ./dev/lint.sh
+
+      # 栈脚本的回归测试（目前钉的是「.env.example 与 sys/merged_vars.yml 逐键一致」）。
+      - name: Run shell regression tests
+        run: |
+          set -eu
+          fail=0
+          for t in dev/tests/*.test.sh; do
+            echo "::group::${t}"
+            if bash "${t}"; then echo "PASS ${t}"; else echo "::error file=${t}::${t} 失败"; fail=1; fi
+            echo "::endgroup::"
+          done
+          exit "${fail}"
+
+  # 打包：整仓内容（除 CI 自身的 .github）打成部署包。
+  # 用 git archive，只收 git 跟踪的内容 —— identity/、configs/、values/、.env、.wist/、data/
+  # 等现场态已 ignore，天然不入包；sys/merged_vars.yml 是 gops 文档标注「需入库」的文件，
+  # 已在仓库里、随 git archive 进包，所以这里不需要跑 gops。
+  # 纪律：改了 sys/setting/vars.yml 后，本地跑一次 `gops sys resolve` 并把 merged_vars.yml
+  # 的变更一起提交，否则包里带的是旧值（`dev/tests/env-example-drift.test.sh` 会先拦住）。
+  package:
+    name: Package deployment bundle
+    needs: [verify]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build tarball
+        run: |
+          set -eu
+          bundle="warp-hub-stack-${GITHUB_REF_NAME}"
+          # 注意：**不要**加 --prefix —— gops 解包时会自建同名目录（~/ds-package/<包名>/），
+          # 包内再套一层会导致 prj import 找不到 sys/sys_model.yml。
+          git archive \
+            --format=tar \
+            HEAD -- . ':(exclude).github' > "${bundle}.tar"
+          gzip -9 "${bundle}.tar"
+          echo "包内关键文件："
+          tar -tzf "${bundle}.tar.gz" | grep -E "sys/.*vars\.yml|sys/sys_model\.yml|sys/docker-compose\.yml"
+          ls -lh "${bundle}.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: warp-hub-stack
+          path: warp-hub-stack-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  # 发布到 GitHub Release，供现场下载 / `gops prj upgrade --to` 引用。
+  release:
+    name: Create GitHub Release
+    needs: [package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: warp-hub-stack
+          path: artifacts
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: artifacts/*.tar.gz

@@ -1,0 +1,28 @@
+# gops 生成物 / 现场态
+.env
+.wist/
+sys/.wist/
+# 值文件：派生值（gops 生成）不入库；客户覆盖 values/value.yml 保留（版本化）。
+values/*
+!values/value.yml
+sys/resolved_vars.yml
+deliver.lock
+
+# gx 运行物（`gx run` 生成的报告与运行记录）
+.report
+.run.gxl
+_gal/.report/
+
+# 迁移（gops >= 1.4）：模块按目标模型分组
+sys/*/mods
+
+# 栈根运行态：
+#   configs/ 是 sys/configs/*.tpl 的渲染产物（每台机器一份，可重建）
+#   identity/ 是站点身份（web TLS + cred 接入材料），丢了要人工重来
+#   data/     是运行态（凭据摘要表）
+/configs/
+/identity/
+/data/
+
+# macOS
+.DS_Store

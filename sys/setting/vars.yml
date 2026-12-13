@@ -1,0 +1,90 @@
+# 系统级变量定义（system 段，仅非密钥配置）—— 产品默认值
+#
+# 现场值不要写在这里：写 ops-prj 的 `values/<系统名>/sys_value.yml`。
+# 链路：本文件 -> `gops sys update` -> sys/merged_vars.yml
+#       -> `gops sys localize`（+ values/ 覆盖）-> 栈根 .env
+#                                          -> `gx run localize`：渲染 configs/（sys/configs/*.tpl）
+#
+# 所以这里的值同时被两处消费：compose 的 `${VAR}`（来自 .env）与配置模板的 `{{var}}`
+# （来自渲染值 *.value.json）。改一个变量要一并看这两处 —— 现场的配置文件不再手改。
+#
+# 容器内端口 / 路径 / 服务名是应用契约，直接写在 sys/docker-compose.yml 里。
+system:
+  # 三个镜像分别来自两个仓（ctrl / web）与官方 PG，各自发版，所以 tag 分开。
+  # **镜像只来自 CI**：推 `v*.*.*` tag 后由各仓的 release 流水线推到 ghcr.io/dayu-sec。
+  - name: WARP_HUB_REGISTRY
+    value: ghcr.io/dayu-sec
+  - name: WARP_HUB_CTRL_IMAGE_TAG
+    value: v0.1.0-alpha
+  - name: WARP_HUB_WEB_IMAGE_TAG
+    value: v0.1.0-alpha
+
+  - name: PG_REGISTRY
+    value: docker.io/library
+  - name: PG_IMAGE_TAG
+    value: '16.16'
+
+  # 唯一浏览器入口（warp-hub-web）。TLS 在 web 容器里终结，证书由
+  # `sys/scripts/init-web-tls.sh <域名>` 生成到 identity/web/。
+  # 默认只绑回环：管理面不对外，前面应该有 VPN / 堡垒机。
+  - name: WEB_BIND_IP
+    value: 127.0.0.1
+  - name: WEB_HOST_PORT
+    value: 19443
+  # 证书 SAN 里的域名（`https://<WEB_DOMAIN>:<WEB_HOST_PORT>/`）。
+  # 用 IP 访问时浏览器会报名字不符 —— 证书 SAN 同时带 localhost 与 127.0.0.1。
+  - name: WEB_DOMAIN
+    value: localhost
+
+  # 凭据收数监听（ctrl 的 mTLS）：`wist-cred` 推摘要到这里。
+  # 默认只绑回环；cred 在别的机器时改成内网地址（并确保证书 SAN 对得上）。
+  - name: CREDENTIALS_BIND_IP
+    value: 127.0.0.1
+  - name: CREDENTIALS_HOST_PORT
+    value: 19303
+
+  # 账本（PG）库名 / 用户。口令**不在这里**：init-stack.sh 幂等生成
+  # `SEC_WARP_HUB_PG_PASSWORD` 写进 `.wist/sec-value.yml`，compose 引 `${SEC_…}`，
+  # 由 `gops run start` 从密钥文件注入（`secrets.expose.run`）。
+  - name: WARP_HUB_PG_DB
+    value: warp_hub
+  - name: WARP_HUB_PG_USER
+    value: warp_hub
+
+  # 凭据摘要表落点（只存 sha256，验证侧私有状态；重启不丢、不进 PG）。
+  - name: WARP_HUB_STORE_DIR
+    value: ./data/ctrl
+
+  # 轮询：从源 registry 的 tags/list 发现新 tag（只出不进，不需要 webhook）。
+  # `tag_regex` 是 Rust 正则（搜索式）；`latest_only` = 每源只搬 semver 最大的 tag。
+  - name: WARP_HUB_POLLER_ENABLED
+    value: 'true'
+  - name: WARP_HUB_POLLER_INTERVAL_SECS
+    value: 60
+  - name: WARP_HUB_TAG_REGEX
+    value: '^v[0-9]'
+  - name: WARP_HUB_LATEST_ONLY
+    value: 'true'
+
+  # ── 目标云（按站点填写）──────────────────────────────────────────────
+  #
+  # 目标凭据 / COS 密钥**不在 vars.yml**：它们只在 `.wist/sec-value.yml` 里。
+  # `init-hub-config.sh` 按“密钥是否真的配了”决定是否渲染 `[[targets]]`：
+  #   · SEC_TCR_USERNAME + SEC_TCR_PASSWORD 都在 → 渲染 tcr 目标；
+  #   · SEC_TX_COS_SECRET_ID + SEC_TX_COS_SECRET_KEY 都在 → 再带上 `[targets.storage]`；
+  #   · 都没有 → 只同步镜像、不落包（hubs 仍可用，Web 也能加源）。
+  # 填完密钥后跑一次 `gops sys localize` 让配置生效（会重渲染 configs/）。
+  - name: WARP_HUB_TCR_REGISTRY
+    value: dy-sec.tencentcloudcr.com
+  - name: WARP_HUB_TCR_NAMESPACE
+    value: cloud
+  - name: WARP_HUB_COS_REGION
+    value: ap-guangzhou
+  - name: WARP_HUB_COS_BUCKET
+    value: wist-1347593047
+  - name: WARP_HUB_COS_PREFIX
+    value: warp-hub
+
+  # 时区：日志与账本时间（服务内部一律 UTC，这里只影响展示）。
+  - name: TZ
+    value: Asia/Shanghai

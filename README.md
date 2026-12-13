@@ -1,34 +1,97 @@
 # warp-hub-stack
 
-`warp-hub` 套件的**部署栈**（`gops`；P1，未生成）。
+`warp-hub` 套件的**部署栈**（`gops` / docker-compose）。
+
+需求与方案见 [`../warp-hub-ctrl/docs/artifact-and-image-distribution.md`](../warp-hub-ctrl/docs/artifact-and-image-distribution.md)。
 
 ## 组成
 
-| 服务 | 说明 |
-|---|---|
-| `warp-hub-ctrl` | 分发引擎 + 管理面；唯一持有各云 push 凭据的进程 |
-| `warp-hub-web` | 只读控制台（nginx 静态 + 反代到 ctrl） |
-| `postgres` | 账本（`hub_run` / `hub_target` / `hub_blob`） |
-| 反代 | 唯一浏览器入口（TLS 在 web 容器里终结，与 field 栈同一套） |
+| 服务 | 说明 | 端口（宿主） |
+|---|---|---|
+| `web` | `warp-hub-web`：只读控制台（nginx 静态 + 同源反代 `/api`、`/healthz` → ctrl），TLS 在这里终结 | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 443 |
+| `ctrl` | `warp-hub-ctrl`：分发引擎 + 管理面；唯一持有各云 push 凭据的进程；wist-cred 的验证方 | `${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}` → 3103（mTLS） |
+| `pg` | 账本（`hub_run` / `hub_target` / `hub_blob` / `hub_object`） | 仅 compose 网络 |
 
-## 生成方式
+管理面（19300）与 PG（5432）**不映射宿主端口**：浏览器只跟 web 说话。
+
+## 部署
 
 ```bash
-gops sys new            # 在空目录里生成 sys/ 骨架
-# 然后在 sys/setting/vars.yml 里登记三个镜像 tag：
-#   WARP_HUB_CTRL_IMAGE_TAG / WARP_HUB_WEB_IMAGE_TAG / PG_IMAGE_TAG
+# 1) 现场值（可选）：写 ops-prj 的 values/<系统>/sys_value.yml，再：
+gops sys localize          # 生成 .env + 渲染 configs/（含 web TLS 证书、密钥、目录）；需要 gx
+gops run start             # docker compose up；需要 gops >= 2.7（sys perms）
+
+# 2) 首次登录
+#    浏览器打开 https://localhost:19443/
+#    把 identity/web/public/web-ca.crt.pem 导入信任库（只需一次，之后换叶零动作）
+#    break-glass 口令在 .wist/sec-value.yml 的 SEC_WARP_HUB_ADMIN_TOKEN（由 localize 生成）
 ```
+
+PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不需要单独的 migrate 容器。
+
+`gops run start` 之前 `gops sys localize` 必须跑过：`configs/` 是渲染产物，
+`identity/` 里的 web TLS 证书也由它生成（没有证书 nginx 起不来）。
+
+### 目录归属
+
+| 路径 | 谁写 | 入库 |
+|---|---|---|
+| `configs/ctrl/warp-hub-ctrl.toml` | `gx run localize`（`sys/configs/ctrl/*.tpl`） | ❌ |
+| `configs/ctrl/warp-hub-ctrl.d/*.toml` | **ctrl**（Web「添加源」），运行期覆盖层 | ❌ |
+| `configs/web/nginx.conf` | `gx run localize`（`sys/configs/web/*.tpl`） | ❌ |
+| `identity/web/` | `sys/scripts/init-web-tls.sh`（CA + 叶，幂等） | ❌（contract） |
+| `identity/hub/cred/` | wist-cred 接入命令（join.sh） | ❌（contract） |
+| `data/ctrl/credentials.json` | ctrl（摘要表，只存 sha256） | ❌（backup） |
+| `.wist/sec-value.yml` | `init-stack.sh` 生成口令；运维补云凭据 | ❌ |
+
+## 密钥（`.wist/sec-value.yml`，0640）
+
+| 键 | 谁生成 | 作用 |
+|---|---|---|
+| `SEC_WARP_HUB_ADMIN_TOKEN` | `init-stack.sh`（幂等） | break-glass 管理口令（Web 登录的应急入口） |
+| `SEC_WARP_HUB_PG_PASSWORD` | `init-stack.sh`（幂等） | 账本库口令（唯一由 gops 注入 compose 的密钥） |
+| `SEC_TCR_USERNAME` / `SEC_TCR_PASSWORD` | 运维 | TCR push 凭据；**两个都在**才渲染 `[[targets]]` |
+| `SEC_TX_COS_SECRET_ID` / `SEC_TX_COS_SECRET_KEY` | 运维 | COS 上传 / 预签名；**两个都在**才渲染 `[targets.storage]` |
+| `SEC_GITHUB_TOKEN` | 运维 | 读 Release 资产（`contents:read`）；配了才开 `releases = true` |
+
+渲染是按「密钥是否真的配了」条件化的：缺哪一段就不渲染哪一段，ctrl 照常启动
+（只同步镜像、不做包），不会因为少一个密钥拒绝启动。**补完密钥后跑一次 `gops sys localize`**
+（重渲染 `configs/`）再 `gops run start` 即生效。
+
+## 接入 wist-cred（管理面凭据）
+
+ctrl 是 wist-cred 的验证方（X）：cred 通过 mTLS 把授权摘要推到 `:3103`，ctrl 只存 sha256；
+管理面认 `Authorization: Bearer wcr_…`，`read` 角色能认证但进不了管理面（403）。
+
+1. 在 cred 页面建认证系统（名字就是 audience）：**`warp-hub`**；
+   收数地址填 `https://<本机>:${CREDENTIALS_HOST_PORT}/api/v1/internal/credentials`。
+2. 在栈根跑接入命令：
+
+   ```bash
+   curl -fsSLk 'https://<cred>:4444/enroll/<券>/join.sh' \
+     | bash -s -- --dir './identity/hub/cred' --roles admin,read
+   ```
+
+3. 再跑一次 `gops sys localize`（检测到 `identity/hub/cred/cred.toml` 后渲染 `[credentials]`），
+   然后 `gops run start`（或 `gops run stop && gops run start`）。
+4. 验收：`curl -k https://localhost:19443/healthz` 的 `credentials.registered` 非 0；
+   用 `wcr_…` 登 Web 应 200，用 `read` 角色应 403。
+
+## 门禁
+
+```bash
+./dev/lint.sh                                  # shellcheck（warning + 反引号）
+bash dev/tests/env-example-drift.test.sh       # .env.example ↔ sys/merged_vars.yml ↔ vars.yml
+docker compose --env-file .env.example -f sys/docker-compose.yml --project-directory . config >/dev/null
+gops sys localize                              # 含脚本与模板渲染
+```
+
+## 发布
+
+镜像只来自 CI：`warp-hub-ctrl` / `warp-hub-web` 各自推 `v*.*.*` tag 由流水线构建并推到
+`ghcr.io/dayu-sec`；本栈只发**部署包**（`git archive`，不含现场态），现场用
+`gops prj upgrade` 升级。升级前见 `sys-prj.yml` 的 `protect` / `contract` / `backup` 声明。
 
 ## 部署位置
 
 香港主机（只出不进）：管理面只绑回环 / VPN；不出公网入站。见设计稿 §11.1。
-
-## 密钥
-
-- `WARP_HUB_DB_URL`、`WARP_HUB_ADMIN_TOKEN`
-- 各云 push 凭据：`TCR_USERNAME` / `TCR_PASSWORD`、`ACR_*`、`SWR_*`（按目标登记）
-- 全部走 `${SEC_…}` / 栈的 `sec-value.yml`，不写入任何入库文件。
-
-## 设计
-
-需求与方案见 [`../warp-hub-ctrl/docs/artifact-and-image-distribution.md`](../warp-hub-ctrl/docs/artifact-and-image-distribution.md)。

@@ -1,0 +1,74 @@
+test_envs:
+  dep_root: ''
+  deps: []
+
+# 栈根密钥文件（gops >= 2.9）：`gops run start/install/diagnose` 从这里取 compose 里的
+# `${SEC_…}` 占位。**localize 不读它**（所以首次部署时文件可以由 init-stack.sh 自己生成）。
+#
+# 本栈绝大多数密钥是**服务自己读**的：`.wist` 只读挂进容器，ctrl 解析里面的 `${SEC_…}`。
+# 唯一需要 gops 注入的是 PG 口令 —— 消费者是 compose 本身（`POSTGRES_PASSWORD`），
+# 而 postgres 镜像里没有 shell，没法自己解析 YAML。所以 `expose.run` 只放这一个键。
+#
+# `0640`：属主是部署账号、属组 = 容器 gid（`init-stack.sh` 对齐），非 root 容器才读得到。
+# 口令本身由 localize 幂等生成（`SEC_WARP_HUB_PG_PASSWORD`），**不在 vars.yml 里给默认值**
+# —— 默认值等于没有。
+secrets:
+  file: .wist/sec-value.yml
+  format: yaml
+  mode: "0640"
+  expose:
+    run:
+      - SEC_WARP_HUB_PG_PASSWORD
+    localize: []
+
+# `gops sys package` 打包时排除的路径（相对系统根）。
+#
+# 不变式 `pkg_exclude ⊆ protect`：不进交付包的按定义就不是包内容，升级当然也不该碰它。
+# 默认模式走 `git archive`（只看 git 跟踪），这几条是 **`--full` 模式的护栏**。
+pkg_exclude:
+  # 现场密钥（PG 口令 / break-glass 口令 / TCR / COS / GitHub token）。
+  - .wist
+  - .env
+  - values
+  - sys/merged_vars.yml
+  # `configs/` 是 `sys/configs/*.tpl` 的**渲染产物**：每台机器一份、可重建、含站点事实。
+  - configs
+  # 站点身份：web TLS（CA + 叶）与 cred 接入材料。不可重建，按 contract 管理。
+  - identity
+  # 运行态（凭据摘要表 / 日志）。
+  - data
+
+# 现场态：升级/重建时**不覆盖、也不删**（`gops prj upgrade` 的代码快照也按这几条排除）。
+#
+# `configs/` 必须在这里：它是渲染产物不假，但**只有 localize 能重建**，而升级的
+# apply 阶段只换代码。不保护它的代价是「代码换了、配置没了」。
+protect:
+  - .env
+  - configs
+  - .wist
+  - sys/merged_vars.yml
+  - values
+  - data
+
+# 对外契约：**不可重建的现场事实**。
+#
+# `identity/` 下是两套身份，丢了都要人工回现场：
+#   web/        —— 前端站点证书（web CA + 叶）。CA 是浏览器信任库里的锚，
+#                 重新生成 = 每台机器再导一次 CA；
+#   hub/cred/   —— wist-cred 接入拿到的 server.crt / server.key / client-ca.pem。
+#                 丢了就得在 cred 页面重新发券、重新注册，期间收数通道是断的。
+#
+# 声明为 `contract` 即**自动纳入保护与备份**，不必在下面再写一遍
+# （同一路径写两处会触发 `contract.overlap` 诊断）。
+contract:
+  - identity
+
+# 备份选取：丢了要人工重来 / 换锚的东西。
+backup:
+  # 渲染出的配置（ctrl 配置 / nginx.conf + `*.value.json` 渲染值）。
+  - configs
+  # 栈根密钥（含部署生成的 PG 口令与 break-glass 口令）。**要按密钥对待**。
+  - .wist
+  # 凭据摘要表（只存 sha256）：丢了不影响安全，但所有已签发 token 会立刻 401，
+  # 直到 cred 重新推送 —— 还原比重发省事。
+  - data

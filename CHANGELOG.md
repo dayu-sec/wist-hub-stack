@@ -1,0 +1,27 @@
+# CHANGELOG
+
+## 0.1.0 · 2026-12-05
+
+### 新增（首个可部署栈）
+
+- `sys/docker-compose.yml`：`web`（TLS 入口 + 同源反代）+ `ctrl`（分发引擎 / 管理面 /
+  wist-cred 验证方）+ `pg`（账本）。管理面与 PG 不映射宿主端口。
+- `_gal/` + `sys/workflows/operators.gxl`：`gops sys localize` 会执行 `gx run localize`，
+  渲染 `configs/`（ctrl 配置、nginx 站点配置）并备料运行态。
+- `sys/configs/ctrl/warp-hub-ctrl.toml.tpl`：出厂源清单；`[[targets]]` / `[targets.storage]` /
+  `[github]` / `[credentials]` 按“密钥或材料是否真的在”条件渲染，缺省不影响启动。
+- `sys/scripts/init-hub-config.sh`：生成渲染值（含条件开关），幂等。
+- `sys/scripts/init-stack.sh`：目录 / 密钥（生成 `SEC_WARP_HUB_ADMIN_TOKEN` 与
+  `SEC_WARP_HUB_PG_PASSWORD`）/ cred 材料自检 / web TLS，幂等。
+- `sys/scripts/init-web-tls.sh`：web CA + 叶证书（两级，CA 只建一次）。
+- `sys-prj.yml`：`secrets`（0640，PG 口令由 gops 注入）、`pkg_exclude` / `protect` /
+  `contract`（`identity`）/ `backup`。
+- `dev/lint.sh`、`dev/tests/env-example-drift.test.sh`、`.github/workflows/release.yml`
+  （verify → package → release）。
+
+### 说明
+
+- 镜像 tag 在 `sys/setting/vars.yml`（`WARP_HUB_CTRL_IMAGE_TAG` / `WARP_HUB_WEB_IMAGE_TAG`），
+  只接受 CI 产物；本仓不构建镜像。
+- 管理面凭据默认只认 break-glass 口令；接入 wist-cred 后（材料落在
+  `identity/hub/cred/`）再 localize 一次即切换到 `wcr_…` 凭据。
