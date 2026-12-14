@@ -15,9 +15,9 @@ system:
   - name: WARP_HUB_REGISTRY
     value: ghcr.io/dayu-sec
   - name: WARP_HUB_CTRL_IMAGE_TAG
-    value: v0.2.0-alpha
+    value: v0.3.0-alpha
   - name: WARP_HUB_WEB_IMAGE_TAG
-    value: v0.2.0-alpha
+    value: v0.3.0-alpha
 
   - name: PG_REGISTRY
     value: docker.io/library
