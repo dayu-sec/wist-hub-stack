@@ -134,14 +134,14 @@ releases = true
 # ── 目标：腾讯云（TCR 镜像 + COS 包存储）──────────────────────────────────
 # 目标仓库名 = `<namespace>/<源仓最后一段>` → `cloud/wist-field-api`。
 [[targets]]
-name = "txc"
+name = "txc-cn"
 registry = "{{tcr_registry}}"
 namespace = "{{tcr_namespace}}"
 username = "${SEC_TCR_USERNAME}"
 password = "${SEC_TCR_PASSWORD}"
 
 {{#if cos_enabled}}
-# Release 包（二进制）的落点，属于 txc 这个 target；腾讯的对象存储就是 COS。
+# Release 包（二进制）的落点，属于 txc-cn 这个 target；腾讯的对象存储就是 COS。
 [targets.storage]
 kind = "cos"
 region = "{{cos_region}}"
