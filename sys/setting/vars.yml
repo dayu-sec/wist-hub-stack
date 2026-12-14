@@ -12,19 +12,19 @@
 system:
   # 三个镜像分别来自两个仓（ctrl / web）与官方 PG，各自发版，所以 tag 分开。
   # **镜像只来自 CI**：推 `v*.*.*` tag 后由各仓的 release 流水线推到 ghcr.io/dayu-sec。
-  - name: WARP_HUB_REGISTRY
+  - name: WIST_HUB_REGISTRY
     value: ghcr.io/dayu-sec
-  - name: WARP_HUB_CTRL_IMAGE_TAG
-    value: v0.3.0-alpha
-  - name: WARP_HUB_WEB_IMAGE_TAG
-    value: v0.3.0-alpha
+  - name: WIST_HUB_CTRL_IMAGE_TAG
+    value: v0.4.0-alpha
+  - name: WIST_HUB_WEB_IMAGE_TAG
+    value: v0.4.0-alpha
 
   - name: PG_REGISTRY
     value: docker.io/library
   - name: PG_IMAGE_TAG
     value: '16.16'
 
-  # 唯一浏览器入口（warp-hub-web）。TLS 在 web 容器里终结，证书由
+  # 唯一浏览器入口（wist-hub-web）。TLS 在 web 容器里终结，证书由
   # `sys/scripts/init-web-tls.sh <域名>` 生成到 identity/web/。
   # 默认只绑回环：管理面不对外，前面应该有 VPN / 堡垒机。
   - name: WEB_BIND_IP
@@ -60,26 +60,26 @@ system:
     value: ''
 
   # 账本（PG）库名 / 用户。口令**不在这里**：init-stack.sh 幂等生成
-  # `SEC_WARP_HUB_PG_PASSWORD` 写进 `.wist/sec-value.yml`，compose 引 `${SEC_…}`，
+  # `SEC_WIST_HUB_PG_PASSWORD` 写进 `.wist/sec-value.yml`，compose 引 `${SEC_…}`，
   # 由 `gops run start` 从密钥文件注入（`secrets.expose.run`）。
-  - name: WARP_HUB_PG_DB
-    value: warp_hub
-  - name: WARP_HUB_PG_USER
-    value: warp_hub
+  - name: WIST_HUB_PG_DB
+    value: wist_hub
+  - name: WIST_HUB_PG_USER
+    value: wist_hub
 
   # 凭据摘要表落点（只存 sha256，验证侧私有状态；重启不丢、不进 PG）。
-  - name: WARP_HUB_STORE_DIR
+  - name: WIST_HUB_STORE_DIR
     value: ./data/ctrl
 
   # 轮询：从源 registry 的 tags/list 发现新 tag（只出不进，不需要 webhook）。
   # `tag_regex` 是 Rust 正则（搜索式）；`latest_only` = 每源只搬 semver 最大的 tag。
-  - name: WARP_HUB_POLLER_ENABLED
+  - name: WIST_HUB_POLLER_ENABLED
     value: 'true'
-  - name: WARP_HUB_POLLER_INTERVAL_SECS
+  - name: WIST_HUB_POLLER_INTERVAL_SECS
     value: 60
-  - name: WARP_HUB_TAG_REGEX
+  - name: WIST_HUB_TAG_REGEX
     value: '^v[0-9]'
-  - name: WARP_HUB_LATEST_ONLY
+  - name: WIST_HUB_LATEST_ONLY
     value: 'true'
 
   # ── 目标云（按站点填写）──────────────────────────────────────────────
@@ -90,16 +90,16 @@ system:
   #   · SEC_TX_COS_SECRET_ID + SEC_TX_COS_SECRET_KEY 都在 → 再带上 `[targets.storage]`；
   #   · 都没有 → 只同步镜像、不落包（hubs 仍可用，Web 也能加源）。
   # 填完密钥后跑一次 `gops sys localize` 让配置生效（会重渲染 configs/）。
-  - name: WARP_HUB_TCR_REGISTRY
+  - name: WIST_HUB_TCR_REGISTRY
     value: dy-sec.tencentcloudcr.com
-  - name: WARP_HUB_TCR_NAMESPACE
+  - name: WIST_HUB_TCR_NAMESPACE
     value: cloud
-  - name: WARP_HUB_COS_REGION
+  - name: WIST_HUB_COS_REGION
     value: ap-guangzhou
-  - name: WARP_HUB_COS_BUCKET
+  - name: WIST_HUB_COS_BUCKET
     value: wist-1347593047
-  - name: WARP_HUB_COS_PREFIX
-    value: warp-hub
+  - name: WIST_HUB_COS_PREFIX
+    value: wist-hub
 
   # 时区：日志与账本时间（服务内部一律 UTC，这里只影响展示）。
   - name: TZ

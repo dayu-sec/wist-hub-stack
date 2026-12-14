@@ -1,4 +1,4 @@
-// warp-hub-stack 的运维流程（**本地定义**，不引外部 ops-gxl 模块）。
+// wist-hub-stack 的运维流程（**本地定义**，不引外部 ops-gxl 模块）。
 //
 // 由 `_gal/work.gxl` 的 `mod main : operators` 纳入，gops 以 `gx run <flow>` 调用。
 // 约定：GXL 行注释是 //（# 是注解语法 #[...]，不是注释）。
@@ -17,9 +17,9 @@ mod operators {
     gx.cmd ( "./sys/scripts/init-hub-config.sh" );
 
     gx.tpl (
-      tpl  : "./sys/configs/ctrl/warp-hub-ctrl.toml.tpl",
-      dst  : "./configs/ctrl/warp-hub-ctrl.toml",
-      file : "./configs/ctrl/warp-hub-ctrl.value.json"
+      tpl  : "./sys/configs/ctrl/wist-hub-ctrl.toml.tpl",
+      dst  : "./configs/ctrl/wist-hub-ctrl.toml",
+      file : "./configs/ctrl/wist-hub-ctrl.value.json"
     );
 
     gx.tpl (

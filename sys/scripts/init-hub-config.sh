@@ -5,7 +5,7 @@
 #   sys/scripts/init-hub-config.sh
 #
 # 产出（幂等；内容不变就不碰 mtime，避免每次 localize 都触发容器重启）：
-#   configs/ctrl/warp-hub-ctrl.value.json   ctrl 配置模板的渲染值
+#   configs/ctrl/wist-hub-ctrl.value.json   ctrl 配置模板的渲染值
 #
 # 值从哪来：**栈根 `.env`**（`gops sys localize` 生成，含 `values/<系统>/sys_value.yml`
 # 的现场覆盖），显式环境变量优先（gops localize 会把合并后的值直接注入流程环境）。
@@ -36,7 +36,7 @@ STACK_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 load_env_defaults "${STACK_ROOT}"
 
 CONFIG_DIR="${STACK_ROOT}/configs/ctrl"
-VALUE_FILE="${CONFIG_DIR}/warp-hub-ctrl.value.json"
+VALUE_FILE="${CONFIG_DIR}/wist-hub-ctrl.value.json"
 SEC_FILE="${STACK_ROOT}/.wist/sec-value.yml"
 CRED_FILE="${STACK_ROOT}/identity/hub/cred/cred.toml"
 
@@ -108,21 +108,21 @@ sec_has() {
   return 1
 }
 
-mkdir -p "${CONFIG_DIR}" "${CONFIG_DIR}/warp-hub-ctrl.d"
+mkdir -p "${CONFIG_DIR}" "${CONFIG_DIR}/wist-hub-ctrl.d"
 
 # ── 取值 + 校验 ────────────────────────────────────────────────────────────
-PG_DB="$(text_like WARP_HUB_PG_DB "$(need WARP_HUB_PG_DB)")"
-PG_USER="$(text_like WARP_HUB_PG_USER "$(need WARP_HUB_PG_USER)")"
-POLLER_ENABLED="$(bool_like WARP_HUB_POLLER_ENABLED "$(need WARP_HUB_POLLER_ENABLED)")"
-POLLER_INTERVAL="$(port_like WARP_HUB_POLLER_INTERVAL_SECS "$(need WARP_HUB_POLLER_INTERVAL_SECS)")"
-TAG_REGEX="$(text_like WARP_HUB_TAG_REGEX "$(need WARP_HUB_TAG_REGEX)")"
-LATEST_ONLY="$(bool_like WARP_HUB_LATEST_ONLY "$(need WARP_HUB_LATEST_ONLY)")"
+PG_DB="$(text_like WIST_HUB_PG_DB "$(need WIST_HUB_PG_DB)")"
+PG_USER="$(text_like WIST_HUB_PG_USER "$(need WIST_HUB_PG_USER)")"
+POLLER_ENABLED="$(bool_like WIST_HUB_POLLER_ENABLED "$(need WIST_HUB_POLLER_ENABLED)")"
+POLLER_INTERVAL="$(port_like WIST_HUB_POLLER_INTERVAL_SECS "$(need WIST_HUB_POLLER_INTERVAL_SECS)")"
+TAG_REGEX="$(text_like WIST_HUB_TAG_REGEX "$(need WIST_HUB_TAG_REGEX)")"
+LATEST_ONLY="$(bool_like WIST_HUB_LATEST_ONLY "$(need WIST_HUB_LATEST_ONLY)")"
 
-TCR_REGISTRY="$(text_like WARP_HUB_TCR_REGISTRY "$(need WARP_HUB_TCR_REGISTRY)")"
-TCR_NAMESPACE="$(text_like WARP_HUB_TCR_NAMESPACE "$(need WARP_HUB_TCR_NAMESPACE)")"
-COS_REGION="$(text_like WARP_HUB_COS_REGION "$(need WARP_HUB_COS_REGION)")"
-COS_BUCKET="$(text_like WARP_HUB_COS_BUCKET "$(need WARP_HUB_COS_BUCKET)")"
-COS_PREFIX="$(text_like WARP_HUB_COS_PREFIX "$(need WARP_HUB_COS_PREFIX)")"
+TCR_REGISTRY="$(text_like WIST_HUB_TCR_REGISTRY "$(need WIST_HUB_TCR_REGISTRY)")"
+TCR_NAMESPACE="$(text_like WIST_HUB_TCR_NAMESPACE "$(need WIST_HUB_TCR_NAMESPACE)")"
+COS_REGION="$(text_like WIST_HUB_COS_REGION "$(need WIST_HUB_COS_REGION)")"
+COS_BUCKET="$(text_like WIST_HUB_COS_BUCKET "$(need WIST_HUB_COS_BUCKET)")"
+COS_PREFIX="$(text_like WIST_HUB_COS_PREFIX "$(need WIST_HUB_COS_PREFIX)")"
 # 开放面对外基址：可空；去掉末尾 `/`，让拼接的稳定链接不会出现 `//`。
 OPEN_PUBLIC_BASE_URL="$(text_like OPEN_PUBLIC_BASE_URL "${OPEN_PUBLIC_BASE_URL:-}")"
 OPEN_PUBLIC_BASE_URL="${OPEN_PUBLIC_BASE_URL%/}"

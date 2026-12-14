@@ -1,4 +1,4 @@
-# warp-hub 控制台的站点配置**模板**（handlebars，由 `gx run localize` 渲染）。
+# wist-hub 控制台的站点配置**模板**（handlebars，由 `gx run localize` 渲染）。
 # src: `sys/configs/web/nginx.conf.tpl`
 # dst: `configs/web/nginx.conf`（compose 挂到 /etc/nginx/conf.d/default.conf）
 #
@@ -51,7 +51,7 @@ server {
     # 容器重建后 IP 会变：用变量 + resolver 让 nginx 按 TTL 重新解析（Docker 内嵌 DNS）。
     # 直接写 `proxy_pass http://ctrl:19300;` 只在启动时解析一次，上游一重建
     # 就会拿着旧 IP 回 502（症状：页面能开、所有 /api 挂掉）。
-    # 上游名用 compose 的**服务名**（`ctrl`）：容器名带项目前缀（`warp-hub-stack-ctrl`），
+    # 上游名用 compose 的**服务名**（`ctrl`）：容器名带项目前缀（`wist-hub-stack-ctrl`），
     # 只有服务名才是跨项目稳定的网络别名。
     resolver 127.0.0.11 valid=10s ipv6=off;
 

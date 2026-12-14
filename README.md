@@ -1,15 +1,15 @@
-# warp-hub-stack
+# wist-hub-stack
 
-`warp-hub` 套件的**部署栈**（`gops` / docker-compose）。
+`wist-hub` 套件的**部署栈**（`gops` / docker-compose）。
 
-需求与方案见 [`../warp-hub-ctrl/docs/artifact-and-image-distribution.md`](../warp-hub-ctrl/docs/artifact-and-image-distribution.md)。
+需求与方案见 [`../wist-hub-ctrl/docs/artifact-and-image-distribution.md`](../wist-hub-ctrl/docs/artifact-and-image-distribution.md)。
 
 ## 组成
 
 | 服务 | 说明 | 端口（宿主） |
 |---|---|---|
-| `web` | `warp-hub-web`：只读控制台（nginx 静态 + 同源反代 `/api`、`/healthz` → ctrl），TLS 在这里终结 | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 443 |
-| `ctrl` | `warp-hub-ctrl`：分发引擎 + 管理面；唯一持有各云 push 凭据的进程；wist-cred 的验证方 | `${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}` → 3103（mTLS）、`${OPEN_BIND_IP}:${OPEN_HOST_PORT}` → 19301（开放面） |
+| `web` | `wist-hub-web`：只读控制台（nginx 静态 + 同源反代 `/api`、`/healthz` → ctrl），TLS 在这里终结 | `${WEB_BIND_IP}:${WEB_HOST_PORT}` → 443 |
+| `ctrl` | `wist-hub-ctrl`：分发引擎 + 管理面；唯一持有各云 push 凭据的进程；wist-cred 的验证方 | `${CREDENTIALS_BIND_IP}:${CREDENTIALS_HOST_PORT}` → 3103（mTLS）、`${OPEN_BIND_IP}:${OPEN_HOST_PORT}` → 19301（开放面） |
 | `open` | 开放面入口（nginx，复用 web 镜像）：只代理 `/open/v1/*` 与 `/livez` → ctrl:19301，其余 404 | `${OPEN_BIND_IP}:${OPEN_HOST_PORT}` → 443 |
 | `pg` | 账本（`hub_run` / `hub_target` / `hub_blob` / `hub_object`） | 仅 compose 网络 |
 
@@ -29,7 +29,7 @@ gops run start             # docker compose up；需要 gops >= 2.7（sys perms�
 # 2) 首次登录
 #    浏览器打开 https://localhost:19443/
 #    把 identity/web/public/web-ca.crt.pem 导入信任库（只需一次，之后换叶零动作）
-#    break-glass 口令在 .wist/sec-value.yml 的 SEC_WARP_HUB_ADMIN_TOKEN（由 localize 生成）
+#    break-glass 口令在 .wist/sec-value.yml 的 SEC_WIST_HUB_ADMIN_TOKEN（由 localize 生成）
 ```
 
 PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不需要单独的 migrate 容器。
@@ -41,8 +41,8 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 
 | 路径 | 谁写 | 入库 |
 |---|---|---|
-| `configs/ctrl/warp-hub-ctrl.toml` | `gx run localize`（`sys/configs/ctrl/*.tpl`） | ❌ |
-| `configs/ctrl/warp-hub-ctrl.d/*.toml` | **ctrl**（Web「添加源」），运行期覆盖层 | ❌ |
+| `configs/ctrl/wist-hub-ctrl.toml` | `gx run localize`（`sys/configs/ctrl/*.tpl`） | ❌ |
+| `configs/ctrl/wist-hub-ctrl.d/*.toml` | **ctrl**（Web「添加源」），运行期覆盖层 | ❌ |
 | `configs/web/nginx.conf` | `gx run localize`（`sys/configs/web/*.tpl`） | ❌ |
 | `identity/web/` | `sys/scripts/init-web-tls.sh`（CA + 叶，幂等） | ❌（contract） |
 | `identity/hub/cred/` | wist-cred 接入命令（join.sh） | ❌（contract） |
@@ -59,8 +59,8 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 
 | 键 | 谁生成 | 作用 |
 |---|---|---|
-| `SEC_WARP_HUB_ADMIN_TOKEN` | `init-stack.sh`（幂等） | break-glass 管理口令（Web 登录的应急入口） |
-| `SEC_WARP_HUB_PG_PASSWORD` | `init-stack.sh`（幂等） | 账本库口令（唯一由 gops 注入 compose 的密钥） |
+| `SEC_WIST_HUB_ADMIN_TOKEN` | `init-stack.sh`（幂等） | break-glass 管理口令（Web 登录的应急入口） |
+| `SEC_WIST_HUB_PG_PASSWORD` | `init-stack.sh`（幂等） | 账本库口令（唯一由 gops 注入 compose 的密钥） |
 | `SEC_TCR_USERNAME` / `SEC_TCR_PASSWORD` | 运维 | TCR push 凭据；**两个都在**才渲染 `[[targets]]` |
 | `SEC_TX_COS_SECRET_ID` / `SEC_TX_COS_SECRET_KEY` | 运维 | COS 上传 / 预签名；**两个都在**才渲染 `[targets.storage]` |
 | `SEC_GITHUB_TOKEN` | 运维 | 读 Release 资产（`contents:read`）；配了才开 `releases = true` |
@@ -78,7 +78,7 @@ ctrl 是 wist-cred 的验证方（X）：cred 通过 mTLS 把授权摘要推到 
 **零信任**：两个面都是逐请求验凭据；绑定内网 IP / 防火墙只是纵深防御。唯一匿名路由是
 `/livez`（只回 `{"status":"ok"}`），容器健康检查也用它（`/healthz` 现在要令牌）。
 
-1. 在 cred 页面建认证系统（名字就是 audience）：**`warp-hub`**；
+1. 在 cred 页面建认证系统（名字就是 audience）：**`wist-hub`**；
    收数地址填 `https://<本机>:${CREDENTIALS_HOST_PORT}/api/v1/internal/credentials`。
 2. 在栈根跑接入命令：
 
@@ -104,7 +104,7 @@ gops sys localize                              # 含脚本与模板渲染
 
 ## 发布
 
-镜像只来自 CI：`warp-hub-ctrl` / `warp-hub-web` 各自推 `v*.*.*` tag 由流水线构建并推到
+镜像只来自 CI：`wist-hub-ctrl` / `wist-hub-web` 各自推 `v*.*.*` tag 由流水线构建并推到
 `ghcr.io/dayu-sec`；本栈只发**部署包**（`git archive`，不含现场态），现场用
 `gops prj upgrade` 升级。升级前见 `sys-prj.yml` 的 `protect` / `contract` / `backup` 声明。
 

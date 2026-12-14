@@ -1,7 +1,7 @@
-# warp-hub-ctrl 配置**模板**（handlebars，由 `gops sys localize` 的 `gx run localize` 渲染）。
-# src: `sys/configs/ctrl/warp-hub-ctrl.toml.tpl`
-# dst: `configs/ctrl/warp-hub-ctrl.toml`（compose 挂到 /etc/warp-hub/warp-hub-ctrl.toml）
-# 渲染值：`configs/ctrl/warp-hub-ctrl.value.json`（`sys/scripts/init-hub-config.sh` 生成）
+# wist-hub-ctrl 配置**模板**（handlebars，由 `gops sys localize` 的 `gx run localize` 渲染）。
+# src: `sys/configs/ctrl/wist-hub-ctrl.toml.tpl`
+# dst: `configs/ctrl/wist-hub-ctrl.toml`（compose 挂到 /etc/wist-hub/wist-hub-ctrl.toml）
+# 渲染值：`configs/ctrl/wist-hub-ctrl.value.json`（`sys/scripts/init-hub-config.sh` 生成）
 #
 # 两条规矩（与 wist-field-stack / wist-gateway-stack 同一套）：
 #   · **部署值**（端口 / PG 库名 / 轮询口径 / 目标地址）写成占位符 ——
@@ -18,11 +18,11 @@
 listen_addr = "0.0.0.0:19300"
 # break-glass 管理口令：init-stack.sh 幂等生成，写进 `.wist/sec-value.yml`（0640）。
 # 日常入口应该走 `wist-cred` 签发的 `wcr_…`（配了 `[credentials]` 时）；命中这条会打 warn。
-token = "${SEC_WARP_HUB_ADMIN_TOKEN}"
+token = "${SEC_WIST_HUB_ADMIN_TOKEN}"
 
 [ledger]
 # 口令是 SEC_ 占位（不渲染）；库名 / 用户是部署值。
-database_url = "postgres://{{pg_user}}:${SEC_WARP_HUB_PG_PASSWORD}@pg:5432/{{pg_db}}"
+database_url = "postgres://{{pg_user}}:${SEC_WIST_HUB_PG_PASSWORD}@pg:5432/{{pg_db}}"
 
 [poller]
 # 只出不进：轮询源 registry 的 tags/list，不依赖 webhook。
@@ -48,7 +48,7 @@ token = "${SEC_GITHUB_TOKEN}"
 [credentials]
 file = "/cred/cred.toml"
 listen_addr = "0.0.0.0:3103"
-store_path = "/var/lib/warp-hub/credentials.json"
+store_path = "/var/lib/wist-hub/credentials.json"
 required_roles = ["admin"]
 # 角色 → 有效期上限（秒）：凭据是 cred 签的，但用多久算有效是本服务的决定。
 # download 是给站点的长时间凭证（≤ 30 天），admin 收回 24 小时。
@@ -71,7 +71,7 @@ public_base_url = "{{open_public_base_url}}"
 
 # ── 源：只有登记过的组件能被分发（allowlist）──────────────────────────────
 # ghcr 公开包不需要凭据；私有包要在 `values/` 之外的密钥文件里补，或先在 Web 里加源。
-# 运行期通过 Web「添加源」新增的条目写在 `configs/ctrl/warp-hub-ctrl.d/<component>.toml`，
+# 运行期通过 Web「添加源」新增的条目写在 `configs/ctrl/wist-hub-ctrl.d/<component>.toml`，
 # 不回到这份模板里（模板只表达“出厂默认”）。
 
 [[sources]]

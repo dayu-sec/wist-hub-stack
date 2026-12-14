@@ -85,7 +85,7 @@ elif [[ -f "$CA_KEY" && -f "$CA_CRT" ]]; then
 else
   openssl req -x509 -newkey rsa:4096 -nodes -sha256 \
     -keyout "$CA_KEY" -out "$CA_CRT" -days "$CA_DAYS" \
-    -subj "/CN=Warp Hub Web CA" \
+    -subj "/CN=Wist Hub Web CA" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
     -addext "keyUsage=critical,keyCertSign,cRLSign" >/dev/null 2>&1
   chmod 600 "$CA_KEY"

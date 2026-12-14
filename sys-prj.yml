@@ -10,7 +10,7 @@ test_envs:
 # 而 postgres 镜像里没有 shell，没法自己解析 YAML。所以 `expose.run` 只放这一个键。
 #
 # `0640`：属主是部署账号、属组 = 容器 gid（`init-stack.sh` 对齐），非 root 容器才读得到。
-# 口令本身由 localize 幂等生成（`SEC_WARP_HUB_PG_PASSWORD`），**不在 vars.yml 里给默认值**
+# 口令本身由 localize 幂等生成（`SEC_WIST_HUB_PG_PASSWORD`），**不在 vars.yml 里给默认值**
 # —— 默认值等于没有。
 secrets:
   file: .wist/sec-value.yml
@@ -18,7 +18,7 @@ secrets:
   mode: "0640"
   expose:
     run:
-      - SEC_WARP_HUB_PG_PASSWORD
+      - SEC_WIST_HUB_PG_PASSWORD
     localize: []
 
 # `gops sys package` 打包时排除的路径（相对系统根）。

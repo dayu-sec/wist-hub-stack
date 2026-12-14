@@ -1,10 +1,10 @@
 system:
-- name: WARP_HUB_REGISTRY
+- name: WIST_HUB_REGISTRY
   value: ghcr.io/dayu-sec
-- name: WARP_HUB_CTRL_IMAGE_TAG
-  value: v0.3.0-alpha
-- name: WARP_HUB_WEB_IMAGE_TAG
-  value: v0.3.0-alpha
+- name: WIST_HUB_CTRL_IMAGE_TAG
+  value: v0.4.0-alpha
+- name: WIST_HUB_WEB_IMAGE_TAG
+  value: v0.4.0-alpha
 - name: PG_REGISTRY
   value: docker.io/library
 - name: PG_IMAGE_TAG
@@ -27,29 +27,29 @@ system:
   value: ''
 - name: OPEN_PUBLIC_BASE_URL
   value: ''
-- name: WARP_HUB_PG_DB
-  value: warp_hub
-- name: WARP_HUB_PG_USER
-  value: warp_hub
-- name: WARP_HUB_STORE_DIR
+- name: WIST_HUB_PG_DB
+  value: wist_hub
+- name: WIST_HUB_PG_USER
+  value: wist_hub
+- name: WIST_HUB_STORE_DIR
   value: ./data/ctrl
-- name: WARP_HUB_POLLER_ENABLED
+- name: WIST_HUB_POLLER_ENABLED
   value: 'true'
-- name: WARP_HUB_POLLER_INTERVAL_SECS
+- name: WIST_HUB_POLLER_INTERVAL_SECS
   value: 60
-- name: WARP_HUB_TAG_REGEX
+- name: WIST_HUB_TAG_REGEX
   value: ^v[0-9]
-- name: WARP_HUB_LATEST_ONLY
+- name: WIST_HUB_LATEST_ONLY
   value: 'true'
-- name: WARP_HUB_TCR_REGISTRY
+- name: WIST_HUB_TCR_REGISTRY
   value: dy-sec.tencentcloudcr.com
-- name: WARP_HUB_TCR_NAMESPACE
+- name: WIST_HUB_TCR_NAMESPACE
   value: cloud
-- name: WARP_HUB_COS_REGION
+- name: WIST_HUB_COS_REGION
   value: ap-guangzhou
-- name: WARP_HUB_COS_BUCKET
+- name: WIST_HUB_COS_BUCKET
   value: wist-1347593047
-- name: WARP_HUB_COS_PREFIX
-  value: warp-hub
+- name: WIST_HUB_COS_PREFIX
+  value: wist-hub
 - name: TZ
   value: Asia/Shanghai

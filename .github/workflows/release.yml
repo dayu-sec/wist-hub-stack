@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 # 结构对齐 `wist-field-stack` 的 release.yml：本栈**不含二进制 / 镜像** ——
-# `warp-hub-ctrl` / `warp-hub-web` 由各自仓的流水线推 ghcr.io，本栈只发部署包。
+# `wist-hub-ctrl` / `wist-hub-web` 由各自仓的流水线推 ghcr.io，本栈只发部署包。
 jobs:
   # 发布前必须先能「装得起来」：compose 能渲染 + 脚本能过 shellcheck + 回归测试通过。
   verify:
@@ -57,7 +57,7 @@ jobs:
       - name: Build tarball
         run: |
           set -eu
-          bundle="warp-hub-stack-${GITHUB_REF_NAME}"
+          bundle="wist-hub-stack-${GITHUB_REF_NAME}"
           # 注意：**不要**加 --prefix —— gops 解包时会自建同名目录（~/ds-package/<包名>/），
           # 包内再套一层会导致 prj import 找不到 sys/sys_model.yml。
           git archive \
@@ -70,8 +70,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: warp-hub-stack
-          path: warp-hub-stack-*.tar.gz
+          name: wist-hub-stack
+          path: wist-hub-stack-*.tar.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -85,7 +85,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: warp-hub-stack
+          name: wist-hub-stack
           path: artifacts
 
       - uses: softprops/action-gh-release@v3

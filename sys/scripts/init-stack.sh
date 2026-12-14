@@ -42,7 +42,7 @@ align_ro_perms() {
 # 1) 运行态目录（栈根）
 mkdir -p \
   "${STACK_ROOT}/configs/ctrl" \
-  "${STACK_ROOT}/configs/ctrl/warp-hub-ctrl.d" \
+  "${STACK_ROOT}/configs/ctrl/wist-hub-ctrl.d" \
   "${STACK_ROOT}/configs/web" \
   "${STACK_ROOT}/configs/open" \
   "${STACK_ROOT}/.wist" \
@@ -51,7 +51,7 @@ mkdir -p \
 
 # 摘要表（`store_path`）：只存 sha256，验证侧私有状态。
 # ctrl 以 uid 10001 运行；容器需要**可写**这个目录（撤销 / 新推送都要落盘）。
-STORE_ABS="${WARP_HUB_STORE_DIR:-./data/ctrl}"
+STORE_ABS="${WIST_HUB_STORE_DIR:-./data/ctrl}"
 case "${STORE_ABS}" in
   /*) ;;
   *) STORE_ABS="${STACK_ROOT}/${STORE_ABS#./}" ;;
@@ -62,7 +62,7 @@ note "credential store: ${STORE_ABS}"
 
 # 覆盖层（Web「添加源」写这里）：ctrl 以 10001 运行，必须可写。
 # 先用 0777 保证能起；`gops sys perms --apply` 会按 compose 的 rw 挂载收紧到 2770 + 容器 gid。
-chmod 0777 "${STACK_ROOT}/configs/ctrl/warp-hub-ctrl.d"
+chmod 0777 "${STACK_ROOT}/configs/ctrl/wist-hub-ctrl.d"
 
 note "runtime dirs: ${STACK_ROOT}/configs, ${STACK_ROOT}/.wist, ${STACK_ROOT}/identity"
 
@@ -112,15 +112,15 @@ ensure_secret() {
 
 # break-glass 管理口令：cred 不可用 / 轮换期的入口。
 # 事件日志里命中它就会 warn（`source=break_glass`），所以不会被当成日常路径。
-if ensure_secret SEC_WARP_HUB_ADMIN_TOKEN; then
-  note "已生成 break-glass 管理口令 SEC_WARP_HUB_ADMIN_TOKEN（写入 .wist/sec-value.yml）"
+if ensure_secret SEC_WIST_HUB_ADMIN_TOKEN; then
+  note "已生成 break-glass 管理口令 SEC_WIST_HUB_ADMIN_TOKEN（写入 .wist/sec-value.yml）"
   note "  → Web 登录页可先用它；配好 cred 之后日常应发 wcr_… 凭据"
 fi
 
 # PG 口令：**唯一一个需要 gops 注入到 compose** 的秘密（见 sys-prj.yml: secrets.expose.run）。
 # `pg` 首次初始化时写进库；之后不再变 —— 要换口令得连库一起重置。
-if ensure_secret SEC_WARP_HUB_PG_PASSWORD; then
-  note "已生成账本库口令 SEC_WARP_HUB_PG_PASSWORD（写入 .wist/sec-value.yml）"
+if ensure_secret SEC_WIST_HUB_PG_PASSWORD; then
+  note "已生成账本库口令 SEC_WIST_HUB_PG_PASSWORD（写入 .wist/sec-value.yml）"
 fi
 
 # 3) cred 接入材料自检（材料由 join.sh 写入 identity/hub/cred/）。
@@ -131,8 +131,8 @@ if [ -f "${CRED_DIR}/server.crt" ] && [ -f "${CRED_DIR}/server.key" ]; then
   note "  → 记得跑 gops sys perms --apply（容器以 uid 10001 读 server.key）"
   if [ -f "${CRED_DIR}/cred.toml" ]; then
     audience="$(sed -n 's/^audience[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "${CRED_DIR}/cred.toml" | head -1)"
-    if [ "${audience}" != "warp-hub" ]; then
-      note "  ⚠ cred.toml 的 audience 是 \"${audience:-<空>}\"，不是 warp-hub —— 这份材料属于别的认证系统"
+    if [ "${audience}" != "wist-hub" ]; then
+      note "  ⚠ cred.toml 的 audience 是 \"${audience:-<空>}\"，不是 wist-hub —— 这份材料属于别的认证系统"
     fi
     if ! grep -q '"admin"' "${CRED_DIR}/cred.toml"; then
       note "  ⚠ cred.toml 的 [verify].roles 里没有 admin：签发出来的令牌一律 403"
@@ -164,7 +164,7 @@ fi
 #    **排除覆盖层目录**：那是运行期由容器（uid 10001）写的，部署账号无权 chmod，
 #    而且它自己的权限由 `gops sys perms --apply` 按 rw 挂载维护。
 find "${STACK_ROOT}/configs" -type f \
-  ! -path "${STACK_ROOT}/configs/ctrl/warp-hub-ctrl.d/*" \
+  ! -path "${STACK_ROOT}/configs/ctrl/wist-hub-ctrl.d/*" \
   -exec chmod 0644 {} +
 
 note "done"

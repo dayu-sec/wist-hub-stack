@@ -1,8 +1,8 @@
-# warp-hub-stack — 制品 / 镜像分发控制面（P1）
+# wist-hub-stack — 制品 / 镜像分发控制面（P1）
 #
 # 角色分工：
-#   web    warp-hub-web：只读控制台（nginx 静态 + 同源反代 /api、/healthz → ctrl）
-#   ctrl   warp-hub-ctrl：分发引擎 + 管理面；唯一持有各云 push 凭据的进程
+#   web    wist-hub-web：只读控制台（nginx 静态 + 同源反代 /api、/healthz → ctrl）
+#   ctrl   wist-hub-ctrl：分发引擎 + 管理面；唯一持有各云 push 凭据的进程
 #   pg     postgres：账本（hub_run / hub_target / hub_blob / hub_object）
 #
 # 端口（宿主:容器；宿主端口与 BIND_IP 见 sys/setting/vars.yml）：
@@ -12,33 +12,33 @@
 #   管理面 19300 只在 compose 网络内（web 反代），**不映射宿主端口**；pg 同理。
 #
 # 密钥（`.wist/sec-value.yml`，0640）：
-#   · ctrl 自己读：`${SEC_WARP_HUB_ADMIN_TOKEN}`（break-glass）、`${SEC_TCR_*}`、
+#   · ctrl 自己读：`${SEC_WIST_HUB_ADMIN_TOKEN}`（break-glass）、`${SEC_TCR_*}`、
 #     `${SEC_TX_COS_*}`、`${SEC_GITHUB_TOKEN}` —— 通过只读挂载 `/sec` + 服务端展开；
 #   · 只有 PG 口令由 gops 注入 compose（`secrets.expose.run`），因为 postgres 镜像不解析 YAML。
-name: warp-hub-stack
+name: wist-hub-stack
 
 services:
   pg:
-    container_name: warp-hub-stack-pg
+    container_name: wist-hub-stack-pg
     image: ${PG_REGISTRY}/postgres:${PG_IMAGE_TAG}
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${WARP_HUB_PG_DB}
-      POSTGRES_USER: ${WARP_HUB_PG_USER}
-      POSTGRES_PASSWORD: ${SEC_WARP_HUB_PG_PASSWORD}
+      POSTGRES_DB: ${WIST_HUB_PG_DB}
+      POSTGRES_USER: ${WIST_HUB_PG_USER}
+      POSTGRES_PASSWORD: ${SEC_WIST_HUB_PG_PASSWORD}
       TZ: ${TZ}
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${WARP_HUB_PG_USER} -d ${WARP_HUB_PG_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${WIST_HUB_PG_USER} -d ${WIST_HUB_PG_DB}"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 10s
 
   ctrl:
-    container_name: warp-hub-stack-ctrl
-    image: ${WARP_HUB_REGISTRY}/warp-hub-ctrl:${WARP_HUB_CTRL_IMAGE_TAG}
+    container_name: wist-hub-stack-ctrl
+    image: ${WIST_HUB_REGISTRY}/wist-hub-ctrl:${WIST_HUB_CTRL_IMAGE_TAG}
     restart: unless-stopped
     # 与镜像里的 USER 一致：显式写出来，`gops sys perms` 才能不拉镜像也算出容器身份。
     user: "10001:10001"
@@ -47,8 +47,8 @@ services:
         condition: service_healthy
     environment:
       # 配置与密钥**不进镜像**：由栈挂载；这两个变量决定服务去哪读。
-      WARP_HUB_CONFIG: /etc/warp-hub/warp-hub-ctrl.toml
-      WARP_HUB_SEC_FILE: /sec/sec-value.yml
+      WIST_HUB_CONFIG: /etc/wist-hub/wist-hub-ctrl.toml
+      WIST_HUB_SEC_FILE: /sec/sec-value.yml
       TZ: ${TZ}
     ports:
       # mTLS 收数监听：`wist-cred` 推授权摘要过来。
@@ -59,14 +59,14 @@ services:
       # 渲染出的配置（读）+ 运行期「添加源」写 `<配置名>.d/<component>.toml`（写）。
       # 整目录 rw：覆盖层就在它下面，分开挂会让 ro 父目录里嵌一个 rw 子目录，
       # 既难解释又容易在重建时把挂载点弄成目录。权限由 `gops sys perms` 按 rw 对齐（2770 + 容器 gid）。
-      - ./configs/ctrl:/etc/warp-hub
+      - ./configs/ctrl:/etc/wist-hub
       # 密钥真值（PG 口令 / TCR / COS / GitHub token / break-glass 口令），0640。
       - ./.wist:/sec:ro
       # wist-cred 接入材料（join.sh 写的 cred.toml + server.crt/key + client-ca.pem）。
       # 目录可以不存在：不存在时渲染的配置里不会有 `[credentials]`（只认 break-glass）。
       - ./identity/hub/cred:/cred:ro
       # 凭据摘要表（只存 sha256）：验证侧私有状态，重启不丢、不进 PG。
-      - ${WARP_HUB_STORE_DIR:-./data/ctrl}:/var/lib/warp-hub
+      - ${WIST_HUB_STORE_DIR:-./data/ctrl}:/var/lib/wist-hub
       # 开放面入口的 web CA：只给 TLS 探活做信任锚（`[open].probe_ca_file`）。
       - ./identity/web:/certs:ro
     healthcheck:
@@ -79,8 +79,8 @@ services:
       start_period: 10s
 
   web:
-    container_name: warp-hub-stack-web
-    image: ${WARP_HUB_REGISTRY}/warp-hub-web:${WARP_HUB_WEB_IMAGE_TAG}
+    container_name: wist-hub-stack-web
+    image: ${WIST_HUB_REGISTRY}/wist-hub-web:${WIST_HUB_WEB_IMAGE_TAG}
     restart: unless-stopped
     depends_on:
       ctrl:
@@ -104,8 +104,8 @@ services:
   # 开放面入口：与控制台**分监听、分入口**。
   # 复用 web 镜像（nginx），只换一份配置：/open/v1/* 与 /livez → ctrl:19301，其余 404。
   open:
-    container_name: warp-hub-stack-open
-    image: ${WARP_HUB_REGISTRY}/warp-hub-web:${WARP_HUB_WEB_IMAGE_TAG}
+    container_name: wist-hub-stack-open
+    image: ${WIST_HUB_REGISTRY}/wist-hub-web:${WIST_HUB_WEB_IMAGE_TAG}
     restart: unless-stopped
     depends_on:
       ctrl:
@@ -124,5 +124,5 @@ services:
       start_period: 5s
 
 volumes:
-  # 账本。卷名随项目名（`warp-hub-stack_pg-data`）；备份 / 迁移都要连它一起做。
+  # 账本。卷名随项目名（`wist-hub-stack_pg-data`）；备份 / 迁移都要连它一起做。
   pg-data:
