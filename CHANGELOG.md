@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.5.0-alpha] - 2026-12-15
+
+### 变更（现场数据与镜像 tag）
+
+- ctrl 配置模板不再渲染 `[[sources]]` / `[[targets]]`；localize 首次生成
+  `configs/ctrl/wist-hub-ctrl.d/sources.toml` 与 `targets.toml` 种子，之后升级不覆盖。
+- 新增 `WIST_HUB_TCR_DOWNLOAD_REGISTRY` 与 `WIST_HUB_S3_*` 变量，target 种子支持 COS / S3
+  二进制包存储与独立开放下载地址。
+- 镜像 tag 升到 `v0.5.0-alpha`（ctrl / web 同版本发布）。
+- 现场升级注意：已有 `sources.toml` / `targets.toml` 不会被覆盖；如需使用新种子请手动调整。
+
 ## [0.4.0-alpha] - 2026-12-14
 
 ### 变更（套件更名为 wist-hub）

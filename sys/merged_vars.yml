@@ -2,9 +2,9 @@ system:
 - name: WIST_HUB_REGISTRY
   value: ghcr.io/dayu-sec
 - name: WIST_HUB_CTRL_IMAGE_TAG
-  value: v0.4.0-alpha
+  value: v0.5.0-alpha
 - name: WIST_HUB_WEB_IMAGE_TAG
-  value: v0.4.0-alpha
+  value: v0.5.0-alpha
 - name: PG_REGISTRY
   value: docker.io/library
 - name: PG_IMAGE_TAG
