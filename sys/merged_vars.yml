@@ -4,7 +4,7 @@ system:
 - name: WIST_HUB_CTRL_IMAGE_TAG
   value: v0.7.0-alpha
 - name: WIST_HUB_WEB_IMAGE_TAG
-  value: v0.7.0-alpha
+  value: v0.8.0-alpha
 - name: PG_REGISTRY
   value: docker.io/library
 - name: PG_IMAGE_TAG

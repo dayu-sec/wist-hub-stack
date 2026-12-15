@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.8.0-alpha] - 2026-12-15
+
+### 变更
+
+- `wist-hub-web` 镜像升到 `v0.8.0-alpha`；`wist-hub-ctrl` 保持 `v0.7.0-alpha`。
+- 其余现场数据与配置无变更。
+
 ## [0.7.0-alpha] - 2026-12-15
 
 ### 变更
