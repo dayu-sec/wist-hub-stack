@@ -5,8 +5,9 @@
 # 为什么用**栈根**而不是 `sys/`：`gops` 用栈根作为 compose 的 project directory，
 # 所以 compose 里的 `./configs/...`、`./.wist` 解析到栈根。
 #
-# **configs/ 不在这里**：它是 `sys/configs/*.tpl` 的渲染产物，由 `gx run localize` 的
-# `gx.tpl` 生成。这里只管“不能渲染、只能备料”的东西：
+# **configs/ 的渲染文件不在这里**：`sys/configs/*.tpl` 由 `gx run localize` 的
+# `gx.tpl` 生成；`configs/ctrl/wist-hub-ctrl.d/{sources,targets}.toml` 是只首次生成
+# 种子的现场数据文件（由 init-hub-config.sh 负责）。这里只管“不能渲染、只能备料”的东西：
 # 目录 / 密钥文件 / cred 材料自检 / 前端 TLS 证书 / 权限。
 set -euo pipefail
 

@@ -43,6 +43,8 @@ system:
   value: 'true'
 - name: WIST_HUB_TCR_REGISTRY
   value: dy-sec.tencentcloudcr.com
+- name: WIST_HUB_TCR_DOWNLOAD_REGISTRY
+  value: ''
 - name: WIST_HUB_TCR_NAMESPACE
   value: cloud
 - name: WIST_HUB_COS_REGION
@@ -50,6 +52,16 @@ system:
 - name: WIST_HUB_COS_BUCKET
   value: wist-1347593047
 - name: WIST_HUB_COS_PREFIX
+  value: wist-hub
+- name: WIST_HUB_S3_ENDPOINT
+  value: ''
+- name: WIST_HUB_S3_DOWNLOAD_ENDPOINT
+  value: ''
+- name: WIST_HUB_S3_REGION
+  value: ap-east-1
+- name: WIST_HUB_S3_BUCKET
+  value: wist-hub-binaries
+- name: WIST_HUB_S3_PREFIX
   value: wist-hub
 - name: TZ
   value: Asia/Shanghai

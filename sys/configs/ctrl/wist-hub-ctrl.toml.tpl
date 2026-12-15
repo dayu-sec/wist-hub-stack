@@ -4,15 +4,18 @@
 # 渲染值：`configs/ctrl/wist-hub-ctrl.value.json`（`sys/scripts/init-hub-config.sh` 生成）
 #
 # 两条规矩（与 wist-field-stack / wist-gateway-stack 同一套）：
-#   · **部署值**（端口 / PG 库名 / 轮询口径 / 目标地址）写成占位符 ——
+#   · **部署值**（端口 / PG 库名 / 轮询口径 / 对外基址）写成占位符 ——
 #     现场在 `values/<系统>/sys_value.yml` 覆盖，不要改这个文件；
+#   · **现场数据**（`[[sources]]` / `[[targets]]`）不在本模板里：由 localize 首次生成
+#     `configs/ctrl/wist-hub-ctrl.d/sources.toml`、`targets.toml` 种子，之后不再覆盖，
+#     现场直接改那两个数据文件（升级不会冲掉）。
 #   · **密钥**写 SEC_ 占位（形如 `SEC_XXX` 加 shell 变量语法）—— 不渲染、不落盘，
 #     由 ctrl 启动时从 `.wist/sec-value.yml` 展开。
 #     （注释里不要写带花括号的变量占位：`Config::load` 会扫全文件，注释也会被当成未解析变量。）
 #
-# 条件段（`targets_enabled` / `cos_enabled` / `releases_enabled` / `cred_enabled`）由
-# `init-hub-config.sh` 按“相关密钥是否真的配了 / cred.toml 是否存在”决定：
-# 缺省不渲染，服务照常起（只同步镜像、不做包），不会因为少一个密钥就拒绝启动。
+# 条件段（`releases_enabled` / `cred_enabled`）由 `init-hub-config.sh` 按
+# “相关密钥是否真的配了 / cred.toml 是否存在”决定：缺省不渲染，服务照常起，
+# 不会因为少一个密钥就拒绝启动。
 
 [server]
 listen_addr = "0.0.0.0:19300"
@@ -69,85 +72,10 @@ probe_ca_file = "/certs/public/web-ca.crt.pem"
 # 只写主机名也行（ctrl 运行时补 https://）；空 = 页面用占位符、TLS 探活 not_configured。
 public_base_url = "{{open_public_base_url}}"
 
-# ── 源：只有登记过的组件能被分发（allowlist）──────────────────────────────
-# ghcr 公开包不需要凭据；私有包要在 `values/` 之外的密钥文件里补，或先在 Web 里加源。
-# 运行期通过 Web「添加源」新增的条目写在 `configs/ctrl/wist-hub-ctrl.d/<component>.toml`，
-# 不回到这份模板里（模板只表达“出厂默认”）。
-
-[[sources]]
-component = "wist-field-api"
-registry = "ghcr.io"
-repository = "dayu-sec/wist-field-api"
-{{#if releases_enabled}}
-releases = true
-{{/if}}
-
-[[sources]]
-component = "wist-field-web"
-registry = "ghcr.io"
-repository = "dayu-sec/wist-field-web"
-{{#if releases_enabled}}
-releases = true
-{{/if}}
-
-[[sources]]
-component = "wist-field-agentd"
-registry = "ghcr.io"
-repository = "dayu-sec/wist-field-agentd"
-{{#if releases_enabled}}
-releases = true
-{{/if}}
-
-[[sources]]
-component = "warp-parse"
-registry = "ghcr.io"
-repository = "wp-labs/warp-parse"
-{{#if releases_enabled}}
-releases = true
-{{/if}}
-
-[[sources]]
-component = "wist-atlas"
-registry = "ghcr.io"
-repository = "dayu-sec/wist-atlas"
-{{#if releases_enabled}}
-releases = true
-{{/if}}
-
-[[sources]]
-component = "wist-cost"
-registry = "ghcr.io"
-repository = "dayu-sec/wist-cost"
-{{#if releases_enabled}}
-releases = true
-{{/if}}
-
-[[sources]]
-component = "wist-harvest"
-registry = "ghcr.io"
-repository = "dayu-sec/wist-harvest"
-{{#if releases_enabled}}
-releases = true
-{{/if}}
-
-{{#if targets_enabled}}
-# ── 目标：腾讯云（TCR 镜像 + COS 包存储）──────────────────────────────────
-# 目标仓库名 = `<namespace>/<源仓最后一段>` → `cloud/wist-field-api`。
-[[targets]]
-name = "txc-cn"
-registry = "{{tcr_registry}}"
-namespace = "{{tcr_namespace}}"
-username = "${SEC_TCR_USERNAME}"
-password = "${SEC_TCR_PASSWORD}"
-
-{{#if cos_enabled}}
-# Release 包（二进制）的落点，属于 txc-cn 这个 target；腾讯的对象存储就是 COS。
-[targets.storage]
-kind = "cos"
-region = "{{cos_region}}"
-bucket = "{{cos_bucket}}"
-prefix = "{{cos_prefix}}"
-secret_id = "${SEC_TX_COS_SECRET_ID}"
-secret_key = "${SEC_TX_COS_SECRET_KEY}"
-{{/if}}
-{{/if}}
+# ── 源 / 目标：不在本模板里 ──────────────────────────────────────────
+# `[[sources]]` 与 `[[targets]]` 都是**现场数据**，由 localize 首次生成到：
+#   configs/ctrl/wist-hub-ctrl.d/sources.toml
+#   configs/ctrl/wist-hub-ctrl.d/targets.toml
+# 之后**不再覆盖**：升级 / 重新 localize 都不会冲掉现场数据，直接改那两个文件即可。
+# 该覆盖层会被 ctrl 的 `Config::load` 与主配置合并；Web「添加源」也会写同目录的
+# `<component>.toml`（与 sources.toml 一并合并）。

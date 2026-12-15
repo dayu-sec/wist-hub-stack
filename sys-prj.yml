@@ -31,7 +31,9 @@ pkg_exclude:
   - .env
   - values
   - sys/merged_vars.yml
-  # `configs/` 是 `sys/configs/*.tpl` 的**渲染产物**：每台机器一份、可重建、含站点事实。
+  # `configs/` 大部分是 `sys/configs/*.tpl` 的**渲染产物**，但其中
+  # `configs/ctrl/wist-hub-ctrl.d/{sources,targets}.toml` 是**现场数据**
+  # （只首次生成种子、升级不覆盖）。
   - configs
   # 站点身份：web TLS（CA + 叶）与 cred 接入材料。不可重建，按 contract 管理。
   - identity
@@ -65,7 +67,7 @@ contract:
 
 # 备份选取：丢了要人工重来 / 换锚的东西。
 backup:
-  # 渲染出的配置（ctrl 配置 / nginx.conf + `*.value.json` 渲染值）。
+  # 渲染出的配置，以及 sources / targets 数据文件（ctrl 配置 / nginx.conf + 渲染值）。
   - configs
   # 栈根密钥（含部署生成的 PG 口令与 break-glass 口令）。**要按密钥对待**。
   - .wist

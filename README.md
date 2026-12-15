@@ -42,7 +42,9 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 | 路径 | 谁写 | 入库 |
 |---|---|---|
 | `configs/ctrl/wist-hub-ctrl.toml` | `gx run localize`（`sys/configs/ctrl/*.tpl`） | ❌ |
-| `configs/ctrl/wist-hub-ctrl.d/*.toml` | **ctrl**（Web「添加源」），运行期覆盖层 | ❌ |
+| `configs/ctrl/wist-hub-ctrl.d/sources.toml` | localize 首次生成种子；之后现场维护（**升级不覆盖**） | ❌ |
+| `configs/ctrl/wist-hub-ctrl.d/targets.toml` | localize 首次生成种子；之后现场维护（**升级不覆盖**） | ❌ |
+| `configs/ctrl/wist-hub-ctrl.d/<component>.toml` | **ctrl**（Web「添加源」），运行期覆盖层 | ❌ |
 | `configs/web/nginx.conf` | `gx run localize`（`sys/configs/web/*.tpl`） | ❌ |
 | `identity/web/` | `sys/scripts/init-web-tls.sh`（CA + 叶，幂等） | ❌（contract） |
 | `identity/hub/cred/` | wist-cred 接入命令（join.sh） | ❌（contract） |
@@ -61,9 +63,10 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 |---|---|---|
 | `SEC_WIST_HUB_ADMIN_TOKEN` | `init-stack.sh`（幂等） | break-glass 管理口令（Web 登录的应急入口） |
 | `SEC_WIST_HUB_PG_PASSWORD` | `init-stack.sh`（幂等） | 账本库口令（唯一由 gops 注入 compose 的密钥） |
-| `SEC_TCR_USERNAME` / `SEC_TCR_PASSWORD` | 运维 | TCR push 凭据；**两个都在**才渲染 `[[targets]]` |
-| `SEC_TX_COS_SECRET_ID` / `SEC_TX_COS_SECRET_KEY` | 运维 | COS 上传 / 预签名；**两个都在**才渲染 `[targets.storage]` |
-| `SEC_GITHUB_TOKEN` | 运维 | 读 Release 资产（`contents:read`）；配了才开 `releases = true` |
+| `SEC_TCR_USERNAME` / `SEC_TCR_PASSWORD` | 运维 | TCR push 凭据；**两个都在**首次 localize 才生成 `targets.toml` 种子 |
+| `SEC_TX_COS_SECRET_ID` / `SEC_TX_COS_SECRET_KEY` | 运维 | COS 上传 / 预签名；**两个都在**种子里才带 `binary_packages`（COS） |
+| `SEC_S3_ACCESS_KEY_ID` / `SEC_S3_SECRET_ACCESS_KEY` | 运维 | S3 上传 / 预签名；**两个都在**种子里才带 `binary_packages`（S3） |
+| `SEC_GITHUB_TOKEN` | 运维 | 读 Release 资产（`contents:read`）；配了才渲染 `[github]` 并在 sources 种子里开 `releases = true` |
 
 渲染是按「密钥是否真的配了」条件化的：缺哪一段就不渲染哪一段，ctrl 照常启动
 （只同步镜像、不做包），不会因为少一个密钥拒绝启动。**补完密钥后跑一次 `gops sys localize`**
