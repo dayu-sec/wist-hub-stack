@@ -86,7 +86,7 @@ system:
   - name: WIST_HUB_POLLER_INTERVAL_SECS
     value: 60
   - name: WIST_HUB_TAG_REGEX
-    value: '^v[0-9]'
+    value: '^v?[0-9]'
   - name: WIST_HUB_LATEST_ONLY
     value: 'true'
 
