@@ -32,6 +32,9 @@
 #   CERT_DAYS            叶有效期天数（默认 365）
 #   CA_DAYS              CA 有效期天数（默认 3650）
 #   WEB_CA_CRT/WEB_CA_KEY 复用**外部 CA**（两者都提供才生效；用于既有 CA 或 KMS/HSM 导出的 CA）
+#   WEB_TLS_CERT_FILE / WEB_TLS_KEY_FILE 使用**外部公开证书**（如 Let's Encrypt 的 fullchain +
+#     privkey）；两者都配置时只校验并同步到 identity/web，不生成 web CA / 自签叶。
+#     配置了一项、文件缺失 / 不可解析 / 已过期 / 证书与私钥不匹配时直接失败（fail-closed）。
 set -euo pipefail
 
 # `set -e` 的静默退出是排查黑洞：脚本半途死掉、stderr 空白。
@@ -61,6 +64,46 @@ note() { echo "  $*"; }
 if ! command -v openssl >/dev/null 2>&1; then
   echo "缺少 openssl，无法生成 TLS 证书" >&2
   exit 1
+fi
+
+# ⓪ 外部公开证书（Let's Encrypt 等）：显式配置时只用外部证书，不再自签。
+EXTERNAL_CERT="${WEB_TLS_CERT_FILE:-}"
+EXTERNAL_KEY="${WEB_TLS_KEY_FILE:-}"
+if [[ -n "$EXTERNAL_CERT" || -n "$EXTERNAL_KEY" ]]; then
+  if [[ -z "$EXTERNAL_CERT" || -z "$EXTERNAL_KEY" ]]; then
+    echo "WEB_TLS_CERT_FILE 与 WEB_TLS_KEY_FILE 必须同时配置" >&2
+    exit 1
+  fi
+  for file in "$EXTERNAL_CERT" "$EXTERNAL_KEY"; do
+    if [[ ! -r "$file" ]]; then
+      echo "外部 TLS 文件不存在或不可读：$file" >&2
+      exit 1
+    fi
+  done
+  if ! openssl x509 -in "$EXTERNAL_CERT" -noout >/dev/null 2>&1; then
+    echo "外部 TLS 证书无法解析：$EXTERNAL_CERT" >&2
+    exit 1
+  fi
+  if ! openssl pkey -in "$EXTERNAL_KEY" -noout >/dev/null 2>&1; then
+    echo "外部 TLS 私钥无法解析：$EXTERNAL_KEY" >&2
+    exit 1
+  fi
+  if ! openssl x509 -in "$EXTERNAL_CERT" -noout -checkend 0 >/dev/null 2>&1; then
+    echo "外部 TLS 证书已过期：$EXTERNAL_CERT" >&2
+    exit 1
+  fi
+  cert_pub="$(openssl x509 -in "$EXTERNAL_CERT" -noout -pubkey 2>/dev/null || true)"
+  key_pub="$(openssl pkey -in "$EXTERNAL_KEY" -pubout 2>/dev/null || true)"
+  if [[ -z "$cert_pub" || -z "$key_pub" || "$cert_pub" != "$key_pub" ]]; then
+    echo "外部 TLS 证书与私钥不匹配：$EXTERNAL_CERT / $EXTERNAL_KEY" >&2
+    exit 1
+  fi
+  cp -f "$EXTERNAL_CERT" "$CRT"
+  cp -f "$EXTERNAL_KEY" "$KEY"
+  chmod 0640 "$CRT" "$KEY"
+  note "使用外部证书：$EXTERNAL_CERT"
+  note "已同步到 ${CRT} / ${KEY}（不生成 web CA / 自签叶）"
+  exit 0
 fi
 
 # SAN 读取/判定只在 scripts/lib/tls-san.sh 实现（兼容 macOS 自带 LibreSSL；与 stackcheck 同口径）。

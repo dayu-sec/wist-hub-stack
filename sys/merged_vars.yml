@@ -15,6 +15,10 @@ system:
   value: 19443
 - name: WEB_DOMAIN
   value: localhost
+- name: WEB_TLS_CERT_FILE
+  value: ''
+- name: WEB_TLS_KEY_FILE
+  value: ''
 - name: CREDENTIALS_BIND_IP
   value: 127.0.0.1
 - name: CREDENTIALS_HOST_PORT

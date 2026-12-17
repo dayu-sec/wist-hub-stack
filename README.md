@@ -37,6 +37,10 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 `gops run start` 之前 `gops sys localize` 必须跑过：`configs/` 是渲染产物，
 `identity/` 里的 web TLS 证书也由它生成（没有证书 nginx 起不来）。
 
+生产站点可用 `WEB_TLS_CERT_FILE` + `WEB_TLS_KEY_FILE` 指向外部公开证书（如 Let's Encrypt 的
+`fullchain.pem` / `privkey.pem`）：配置后 localize 只校验并同步证书，不再生成网页自签 CA / 叶；
+文件缺失、证书与私钥不匹配或证书过期会直接失败。
+
 ### 目录归属
 
 | 路径 | 谁写 | 入库 |
@@ -46,7 +50,7 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 | `configs/ctrl/wist-hub-ctrl.d/targets.toml` | localize 首次生成种子；之后现场维护（**升级不覆盖**） | ❌ |
 | `configs/ctrl/wist-hub-ctrl.d/<component>.toml` | **ctrl**（Web「添加源」），运行期覆盖层 | ❌ |
 | `configs/web/nginx.conf` | `gx run localize`（`sys/configs/web/*.tpl`） | ❌ |
-| `identity/web/` | `sys/scripts/init-web-tls.sh`（CA + 叶，幂等） | ❌（contract） |
+| `identity/web/` | `sys/scripts/init-web-tls.sh`（外部证书同步，或默认 CA + 叶） | ❌（contract） |
 | `identity/hub/cred/` | wist-cred 接入命令（join.sh） | ❌（contract） |
 | `data/ctrl/credentials.json` | ctrl（摘要表，只存 sha256） | ❌（backup） |
 | `.wist/sec-value.yml` | `init-stack.sh` 生成口令；运维补云凭据 | ❌ |

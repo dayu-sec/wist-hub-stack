@@ -36,6 +36,14 @@ system:
   - name: WEB_DOMAIN
     value: localhost
 
+  # 外部公开证书（可选；生产推荐，如 Let's Encrypt 的 fullchain + privkey）。
+  # 非空时 localize 只校验并同步外部证书到 identity/web，**不再生成 web CA / 自签叶**；
+  # 文件缺失、证书/私钥不匹配或证书已过期会直接失败（fail-closed）。
+  - name: WEB_TLS_CERT_FILE
+    value: ''
+  - name: WEB_TLS_KEY_FILE
+    value: ''
+
   # 凭据收数监听（ctrl 的 mTLS）：`wist-cred` 推摘要到这里。
   # 默认只绑回环；cred 在别的机器时改成内网地址（并确保证书 SAN 对得上）。
   - name: CREDENTIALS_BIND_IP

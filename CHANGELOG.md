@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.11.0-alpha] - 2026-12-17
+
+### 新增（外部公开证书支持）
+
+- 新增 `WEB_TLS_CERT_FILE` / `WEB_TLS_KEY_FILE`：配置后 `localize` 只校验并同步外部公开证书
+  （如 Let's Encrypt 的 fullchain + privkey）到 `identity/web`，不再生成网页自签 CA / 叶。
+- 配置了外部证书但文件缺失、证书与私钥不匹配、证书已过期时直接失败（fail-closed），
+  避免升级流程用自签证书覆盖现场公开证书。
+
 ## [0.10.0-alpha] - 2026-12-16
 
 ### 变更
