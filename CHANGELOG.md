@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.13.0-alpha] - 2026-12-21
+
+### 变更
+
+- `WIST_HUB_WEB_IMAGE_TAG` `v0.10.0-alpha` → **`v0.11.0-alpha`**：源详情复制改为预签名下载直链、
+  Release 包下载命令一键复制（curl / wget）、同步记录页搜索框 / 状态 tab / 时间范围筛选与直达链接。
+  `WIST_HUB_CTRL_IMAGE_TAG` 保持 `v0.10.0-alpha`。
+
 ## [0.12.0-alpha] - 2026-12-21
 
 ### 变更
