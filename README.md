@@ -53,6 +53,7 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 | `identity/web/` | `sys/scripts/init-web-tls.sh`（外部证书同步，或默认 CA + 叶） | ❌（contract） |
 | `identity/hub/cred/` | wist-cred 接入命令（join.sh） | ❌（contract） |
 | `data/ctrl/credentials.json` | ctrl（摘要表，只存 sha256） | ❌（backup） |
+| `data/ctrl/trust-bundle.json` | ctrl（cred 推送的 trust bundle / issuer keyset） | ❌（backup） |
 | `.wist/sec-value.yml` | `init-stack.sh` 生成口令；运维补云凭据 | ❌ |
 
 ## 密钥（`.wist/sec-value.yml`，0640）
@@ -91,12 +92,19 @@ ctrl 是 wist-cred 的验证方（X）：cred 通过 mTLS 把授权摘要推到 
 
    ```bash
    curl -fsSLk 'https://<cred>:4444/enroll/<券>/join.sh' \
-     | bash -s -- --dir './identity/hub/cred' --roles admin,read,download
+     | bash -s -- --insecure --dir './identity/hub/cred' --roles admin,read,download
    ```
 
 3. 再跑一次 `gops sys localize`（检测到 `identity/hub/cred/cred.toml` 后渲染 `[credentials]`
    与 `[open]`），然后 `gops run start`（或 `gops run stop && gops run start`）。
-4. 验收：带令牌请求 `https://localhost:19443/healthz` 的 `credentials.registered` 非 0；
+
+   > 接入命令同时下发 `trust-bundle-signing.pub` / `issuer-root.pub`（P-384）；这两个公钥在
+   > 进程**启动期**加载。首次接入或重新接入后需重启一次 ctrl，之后 cred 会继续推送
+   > trust bundle / issuer keyset（落盘 `data/ctrl/trust-bundle.json`），管理面支持
+   > Ed25519 与 ECDSA P-384 双格式签名记录。
+
+4. 验收：带令牌请求 `https://localhost:19443/healthz` 的 `credentials.registered` 非 0
+   （同时可看 `trust_bundle_revision` / `issuer_keys_generation` / `supported_signature_algorithms`）；
    用 `wcr_…`（admin）登 Web 应 200，用 `read` 角色应 403；
    开放面用 `download` 角色（带 `resources.components`）请求 `/open/v1/meta` 应 200。
 

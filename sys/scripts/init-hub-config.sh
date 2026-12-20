@@ -199,7 +199,7 @@ if [ -f "${CRED_FILE}" ]; then
 else
   note "没有 ${CRED_FILE}：不渲染 [credentials]，管理面只认 break-glass 口令"
   note "  → 跑接入命令后再 localize 一次即可切到 wcr_… 凭据："
-  note "    curl -fsSLk 'https://<cred>/enroll/<券>/join.sh' | bash -s -- --dir './identity/hub/cred' --roles admin,read,download"
+  note "    curl -fsSLk 'https://<cred>/enroll/<券>/join.sh' | bash -s -- --insecure --dir './identity/hub/cred' --roles admin,read,download"
 fi
 
 # ── 写渲染值（内容一致就不落盘）────────────────────────────────────────────

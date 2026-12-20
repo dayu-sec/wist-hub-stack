@@ -21,10 +21,10 @@ ok() { pass=$((pass + 1)); printf '  ok   %s\n' "$*"; }
 no() { fail=$((fail + 1)); printf '  FAIL %s\n' "$*" >&2; }
 
 # 生成两套独立的测试证书（证书与私钥不匹配用例用第二把私钥）。
-openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 30 \
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes -sha384 -days 30 \
   -keyout "${TMP}/cert1.key" -out "${TMP}/cert1.crt" \
   -subj "/CN=hub.example.test" >/dev/null 2>&1
-openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 30 \
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes -sha384 -days 30 \
   -keyout "${TMP}/cert2.key" -out "${TMP}/cert2.crt" \
   -subj "/CN=hub.example.test" >/dev/null 2>&1
 

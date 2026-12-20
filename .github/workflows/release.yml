@@ -30,6 +30,19 @@ jobs:
           command -v shellcheck >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y shellcheck)
           ./dev/lint.sh
 
+      # 栈脚本的密钥/证书生成固化在 `wist-pki` CLI（不在本仓构建）。
+      # 回归测试用将随包发出的同一份预编译件（固定版本，保证可复现）。
+      - name: Stage wist-pki CLI
+        env:
+          WIST_PKI_VERSION: "0.2.1"
+        run: |
+          set -eu
+          triple="x86_64-unknown-linux-musl"
+          mkdir -p "bin/${triple}"
+          curl -fsSL "https://github.com/dayu-sec/wist-pki/releases/download/v${WIST_PKI_VERSION}/wist-pki-v${WIST_PKI_VERSION}-${triple}.tar.gz" \
+            | tar -xz -C "bin/${triple}"
+          chmod 755 "bin/${triple}/wist-pki"
+
       # 栈脚本的回归测试（目前钉的是「.env.example 与 sys/merged_vars.yml 逐键一致」）。
       - name: Run shell regression tests
         run: |

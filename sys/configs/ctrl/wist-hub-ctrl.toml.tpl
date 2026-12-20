@@ -51,6 +51,7 @@ token = "${SEC_GITHUB_TOKEN}"
 [credentials]
 file = "/cred/cred.toml"
 listen_addr = "0.0.0.0:3103"
+# 摘要表落盘（只存 sha256）；trust-bundle.json 落在同目录（cred 推送的信任锚）。
 store_path = "/var/lib/wist-hub/credentials.json"
 required_roles = ["admin"]
 # 角色 → 有效期上限（秒）：凭据是 cred 签的，但用多久算有效是本服务的决定。

@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# 生成/复用**数据场前端**（field-web 容器）的 TLS 证书 —— **两级**：一张 web CA + 由它签的叶。
+# 生成/复用**数据场前端**（hub-web 容器）的 TLS 证书 —— **两级**：一张 web CA + 由它签的叶。
 #
 # 与证据 / 资产服务的证书**分开**：web 只拿自己这套，服务私钥不进 web 容器。
 # web 容器把本目录挂到 /certs，nginx 在 443 上用它终止 TLS。
+#
+# 密钥/证书生成固化在 `wist-pki` CLI（新生成一律 ECDSA P-384）；脚本只做薄壳。
+# 已有的 RSA CA / 叶证书继续复用（CA 绝不重生成），仅在缺证或 SAN 不覆盖时按需补签。
 #
 # 为什么要两级（而不是自签叶）：
 #   自签叶（basicConstraints CA:FALSE）**不能**被当作 CA 信任 —— 浏览器只给"按站点例外"，
@@ -57,7 +60,6 @@ CA_CRT="${PUB}/web-ca.crt.pem"
 CA_KEY="${PRIV}/web-ca.key.pem"
 CRT="${PUB}/web-tls.crt.pem"
 KEY="${PRIV}/web-tls.key.pem"
-SRL="${PRIV}/web-ca.crt.srl"
 
 note() { echo "  $*"; }
 
@@ -115,6 +117,8 @@ if [[ ! -f "$TLS_SAN_LIB" ]]; then
 fi
 # shellcheck source=lib/tls-san.sh
 . "$TLS_SAN_LIB"
+# shellcheck source=lib/wist-pki.sh
+. "${SCRIPT_DIR}/lib/wist-pki.sh"
 
 # ① web CA（信任锚；只建一次，绝不重生成 —— 重生成 = 换锚 = 每台浏览器都要重新导入）
 if [[ -n "${WEB_CA_CRT:-}" && -n "${WEB_CA_KEY:-}" ]]; then
@@ -126,72 +130,37 @@ if [[ -n "${WEB_CA_CRT:-}" && -n "${WEB_CA_KEY:-}" ]]; then
 elif [[ -f "$CA_KEY" && -f "$CA_CRT" ]]; then
   note "复用已有 web CA：${CA_CRT}"
 else
-  openssl req -x509 -newkey rsa:4096 -nodes -sha256 \
-    -keyout "$CA_KEY" -out "$CA_CRT" -days "$CA_DAYS" \
-    -subj "/CN=Wist Hub Web CA" \
-    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
-    -addext "keyUsage=critical,keyCertSign,cRLSign" >/dev/null 2>&1
+  # 缺失（或半在场：只有其中一个）由 wist-pki 处理：缺则生成 P-384，半在场则报错不静默重生。
+  wist_pki ca ensure --cert "$CA_CRT" --key "$CA_KEY" \
+    --cn "Wist Hub Web CA" --days "$CA_DAYS"
   chmod 600 "$CA_KEY"
   note "已建 web CA（信任锚，私钥务必备份）：${CA_CRT}"
 fi
 
-# SAN 串：主域名 + localhost + 127.0.0.1 + 额外域名（开放面入口）
-SAN_ENTRIES="DNS:${DOMAIN},DNS:localhost,IP:127.0.0.1"
+# SAN 列表：主域名 + localhost + 127.0.0.1 + 额外域名（开放面入口）
 SAN_NAMES="${DOMAIN} localhost"
+san_args=(--san "DNS:${DOMAIN}" --san "DNS:localhost" --san "IP:127.0.0.1")
 if [[ -n "$EXTRA_SANS" ]]; then
   IFS=',' read -r -a extra_list <<< "$EXTRA_SANS"
   for item in "${extra_list[@]}"; do
     item="${item//[[:space:]]/}"
     [[ -n "$item" ]] || continue
-    SAN_ENTRIES="${SAN_ENTRIES},DNS:${item}"
+    san_args+=(--san "DNS:${item}")
     SAN_NAMES="${SAN_NAMES} ${item}"
   done
 fi
 
 # ② 叶证书（由 CA 签发；缺 / 与当前 CA 不对应 / SAN 缺域名 → 重签）
 #    SAN 固定带上 localhost 与 127.0.0.1：`https://localhost:8443` 是现场最常用的入口。
-leaf_ok=0
-if [[ -f "$CRT" && -f "$KEY" ]] \
-  && openssl verify -CAfile "$CA_CRT" "$CRT" >/dev/null 2>&1; then
-  # SAN 是否覆盖域名：判定在 scripts/lib/tls-san.sh（精确相等 / `*.a.b` 只覆盖一层）。
-  # 这里以前是 `openssl x509 -ext ... | grep -q "DNS:${DOMAIN}"`，两个毛病：
-  #   1. LibreSSL（macOS 自带，升级流程用的就是它）不认 `-ext` → 永远判「不覆盖」→ 每轮重签；
-  #   2. 子串匹配：SAN 为 `x.${DOMAIN}.evil.net` 也算命。
-  # 读不出 SAN（rc=2）告警并重签（幂等），不静默放过也不静默退出。
-  san_rc=0
-  for name in $SAN_NAMES; do
-    wist_san_covers_domain "$CRT" "$name" || { san_rc=$?; break; }
-  done
-  case "$san_rc" in
-    0) leaf_ok=1 ;;
-    2) echo "  [WARN] 读不出叶证书 SAN（openssl: $(wist_openssl_desc)），按「缺域名」重签：${CRT}" >&2 ;;
-  esac
-fi
-if [[ "$leaf_ok" == 1 ]]; then
-  note "叶证书已由当前 CA 签发且含域名 ${SAN_NAMES}，跳过：${CRT}"
-else
-  if [[ -f "$CRT" ]]; then
-    note "已有叶证书与当前 CA 不对应或缺域名（${SAN_NAMES}），重签"
-  fi
-  if [[ ! -f "$KEY" ]]; then
-    openssl genrsa -out "$KEY" 2048 >/dev/null 2>&1
-    chmod 600 "$KEY"
-  fi
-  ext="${PRIV}/.leaf.ext"
-  csr="${PRIV}/.leaf.csr"
-  cat >"$ext" <<EOF
-basicConstraints=critical,CA:FALSE
-keyUsage=critical,digitalSignature,keyEncipherment
-extendedKeyUsage=serverAuth
-subjectAltName=${SAN_ENTRIES}
-EOF
-  openssl req -new -key "$KEY" -out "$csr" -subj "/CN=${DOMAIN}" >/dev/null 2>&1
-  openssl x509 -req -in "$csr" -CA "$CA_CRT" -CAkey "$CA_KEY" \
-    -CAserial "$SRL" -CAcreateserial \
-    -out "$CRT" -days "$CERT_DAYS" -sha256 -extfile "$ext" >/dev/null 2>&1
-  rm -f "$csr" "$ext"
-  note "已用 web CA 签发叶证书：${CRT}（SAN: ${SAN_NAMES}）"
-fi
+#    `--refresh san` 由 wist-pki 检查「配对 / 链 / SAN 覆盖」，满足就跳过（幂等，不碰 mtime）。
+wist_pki leaf ensure \
+  --cert "$CRT" --key "$KEY" \
+  --cn "$DOMAIN" \
+  "${san_args[@]}" \
+  --days "$CERT_DAYS" --eku serverAuth \
+  --ca-cert "$CA_CRT" --ca-key "$CA_KEY" --refresh san
+chmod 600 "$KEY"
+note "叶证书：${CRT}（SAN: ${SAN_NAMES}）"
 
 # ③ 把"要让浏览器免提示该导哪一份"递到手上（每轮都打：没导过的机器就是靠这几行做的）
 # 指纹读不出也不能让整轮 localize 静默失败（升级流程靠退出码判定）。

@@ -141,6 +141,12 @@ if [ -f "${CRED_DIR}/server.crt" ] && [ -f "${CRED_DIR}/server.key" ]; then
   else
     note "  ⚠ 缺 cred.toml：ctrl 会拒启（[identity] / [verify] 都以它为准）"
   fi
+  # trust bundle / issuer keyset 的验签公钥：注册时下发，进程**启动期**加载。
+  if [ ! -f "${CRED_DIR}/issuer-root.pub" ]; then
+    note "  ⚠ issuer-root.pub 缺失：cred 打开 include_issuer_keys_in_bundle 后，带 keyset 的 bundle 会被拒"
+    note "    → 重新跑 cred 接入命令，或从 cred 导出 issuer-root.pub 到该目录"
+  fi
+  note "  → 首次注册 / 重新接入后重启一次 ctrl，让 trust-bundle-signing.pub / issuer-root.pub 生效"
 else
   note "cred materials: 尚未接入（${CRED_DIR} 还没有 server.crt / server.key / client-ca.pem）"
   note "  → 现在只认 .wist 里的 break-glass 口令；接入后在 cred 页面登记"
@@ -154,7 +160,7 @@ DOMAIN="${WEB_DOMAIN:-localhost}"
 OPEN_SAN="${OPEN_DOMAIN:-}"
 if [ -x "${STACK_ROOT}/sys/scripts/init-web-tls.sh" ]; then
   bash "${STACK_ROOT}/sys/scripts/init-web-tls.sh" "$DOMAIN" "${STACK_ROOT}/identity/web" "$OPEN_SAN" >/dev/null \
-    || { echo "  ✗ 生成 web TLS 证书失败（缺 openssl？）" >&2; exit 1; }
+    || { echo "  ✗ 生成 web TLS 证书失败（缺 wist-pki？）" >&2; exit 1; }
   note "web TLS: ${STACK_ROOT}/identity/web（SAN: ${DOMAIN},localhost,127.0.0.1${OPEN_SAN:+,${OPEN_SAN}}）"
 else
   note "⚠ 缺少 sys/scripts/init-web-tls.sh：web 容器会因缺证书起不来"
