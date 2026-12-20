@@ -7,8 +7,9 @@ on:
 permissions:
   contents: read
 
-# 结构对齐 `wist-field-stack` 的 release.yml：本栈**不含二进制 / 镜像** ——
-# `wist-hub-ctrl` / `wist-hub-web` 由各自仓的流水线推 ghcr.io，本栈只发部署包。
+# 结构对齐 `wist-field-stack` 的 release.yml：业务镜像由 `wist-hub-ctrl` / `wist-hub-web`
+# 各自仓的流水线推 ghcr.io；**`wist-pki` CLI 随包发**（三个平台预编译件由 wist-pki 的
+# GitHub Release 提供，打进 `bin/<triple>/wist-pki`），现场无需装 Rust。
 jobs:
   # 发布前必须先能「装得起来」：compose 能渲染 + 脚本能过 shellcheck + 回归测试通过。
   verify:
@@ -54,6 +55,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # `wist-pki` 预编译件按 triple 打进同一个包（接入 wist-cred 的脚本在 `bin/<triple>/wist-pki` 查找）。
+      - name: Stage wist-pki binaries
+        env:
+          WIST_PKI_VERSION: "0.2.1"
+        run: |
+          set -eu
+          rm -rf stage
+          for triple in x86_64-unknown-linux-musl aarch64-unknown-linux-musl aarch64-apple-darwin; do
+            mkdir -p "stage/bin/${triple}"
+            curl -fsSL "https://github.com/dayu-sec/wist-pki/releases/download/v${WIST_PKI_VERSION}/wist-pki-v${WIST_PKI_VERSION}-${triple}.tar.gz" \
+              | tar -xz -C "stage/bin/${triple}"
+            chmod 755 "stage/bin/${triple}/wist-pki"
+          done
+          count=$(ls -1 stage/bin | wc -l | tr -d ' ')
+          [ "${count}" -ge 3 ] || { echo "::error::wist-pki 只准备出 ${count} 个平台"; exit 1; }
+          find stage -type f -exec ls -lh {} \;
+
       - name: Build tarball
         run: |
           set -eu
@@ -63,9 +81,12 @@ jobs:
           git archive \
             --format=tar \
             HEAD -- . ':(exclude).github' > "${bundle}.tar"
+          tar -rf "${bundle}.tar" -C stage bin
           gzip -9 "${bundle}.tar"
           echo "包内关键文件："
           tar -tzf "${bundle}.tar.gz" | grep -E "sys/.*vars\.yml|sys/sys_model\.yml|sys/docker-compose\.yml"
+          echo "包内 wist-pki："
+          tar -tzf "${bundle}.tar.gz" | grep -E '^bin/.*/wist-pki$'
           ls -lh "${bundle}.tar.gz"
 
       - uses: actions/upload-artifact@v7
