@@ -15,7 +15,7 @@ system:
   - name: WIST_HUB_REGISTRY
     value: ghcr.io/dayu-sec
   - name: WIST_HUB_CTRL_IMAGE_TAG
-    value: v0.9.0-alpha
+    value: v0.10.0-alpha
   - name: WIST_HUB_WEB_IMAGE_TAG
     value: v0.10.0-alpha
 

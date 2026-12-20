@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.12.0-alpha] - 2026-12-21
+
+### 变更
+
+- `WIST_HUB_CTRL_IMAGE_TAG` `v0.9.0-alpha` → **`v0.10.0-alpha`**：接入 wist-cred trust bundle / issuer keyset
+  与 P-384 校验（Ed25519 / ECDSA P-384 双格式签名、trust bundle 落盘 `data/ctrl/trust-bundle.json`、
+  `/healthz` 增加信任锚与 keyset 状态）。`WIST_HUB_WEB_IMAGE_TAG` 保持 `v0.10.0-alpha`。
+- `sys/scripts/init-web-tls.sh`：证书生成迁到 `wist-pki` CLI（新生成一律 ECDSA P-384；
+  已有 CA / 叶证书继续复用，不重换信任锚）；新增 `sys/scripts/lib/wist-pki.sh` 与
+  `dev/tests/web-tls-p384.test.sh`，CI Verify 阶段预置 `wist-pki v0.2.1`。
+- `sys/scripts/init-stack.sh`：cred 材料自检在 `issuer-root.pub` 缺失时提示重新接入 / 导出，
+  并提示首次接入或重新接入后重启一次 ctrl 让 `trust-bundle-signing.pub` / `issuer-root.pub` 生效。
+- 接入命令示例补充 `--insecure`（首次自签入口）。
+
 ## [0.11.2-alpha] - 2026-12-20
 
 ### 打包
