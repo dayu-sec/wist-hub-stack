@@ -15,7 +15,7 @@ system:
   - name: WIST_HUB_REGISTRY
     value: ghcr.io/dayu-sec
   - name: WIST_HUB_CTRL_IMAGE_TAG
-    value: v0.10.0-alpha
+    value: v0.11.0-alpha
   - name: WIST_HUB_WEB_IMAGE_TAG
     value: v0.11.0-alpha
 
@@ -50,6 +50,10 @@ system:
     value: 127.0.0.1
   - name: CREDENTIALS_HOST_PORT
     value: 19303
+  # 向 cred 暴露的信任证书文件（cred 主动拉取）；留空 = 默认：
+  # 自签 web CA 模式用 /certs/public/web-ca.crt.pem；外部公开证书（Let's Encrypt）模式不暴露。
+  - name: CREDENTIALS_TRUST_ANCHOR_FILE
+    value: ''
 
   # 开放面（站点 / 安装脚本）：与管理面**分监听、分入口**。
   # 入口是一个独立 nginx（只代理 /open/v1/* 与 /livez），宿主发布 `OPEN_BIND_IP:OPEN_HOST_PORT`。

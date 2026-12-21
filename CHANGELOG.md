@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.14.0-alpha] - 2026-12-21
+
+### 变更
+
+- `WIST_HUB_CTRL_IMAGE_TAG` `v0.10.0-alpha` → **`v0.11.0-alpha`**：ctrl 新增
+  `[credentials].trust_anchors` 配置并升级 `wist-cred-peer 0.7`，cred 可主动拉取本服务的信任证书。
+  `WIST_HUB_WEB_IMAGE_TAG` 保持 `v0.11.0-alpha`。
+- 新增 `CREDENTIALS_TRUST_ANCHOR_FILE`（默认空）：自签 web CA 模式自动暴露
+  `/certs/public/web-ca.crt.pem`，外部公开证书（Let's Encrypt）模式默认不暴露，可显式指定覆盖。
+- `sys/merged_vars.yml` 与 `sys/setting/vars.yml` 同步。
+
 ## [0.13.0-alpha] - 2026-12-21
 
 ### 变更

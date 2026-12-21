@@ -202,6 +202,13 @@ else
   note "    curl -fsSLk 'https://<cred>/enroll/<券>/join.sh' | bash -s -- --insecure --dir './identity/hub/cred' --roles admin,read,download"
 fi
 
+# 向 cred 暴露的信任证书：显式指定优先；未指定且使用自签 web CA 时用 web CA，
+# 使用外部公开证书（Let's Encrypt）时默认不暴露。
+CRED_TRUST_ANCHOR_FILE="$(text_like CREDENTIALS_TRUST_ANCHOR_FILE "${CREDENTIALS_TRUST_ANCHOR_FILE:-}")"
+if [ "${CRED_ENABLED}" = true ] && [ -z "${CRED_TRUST_ANCHOR_FILE}" ] && [ -z "${WEB_TLS_CERT_FILE:-}" ]; then
+  CRED_TRUST_ANCHOR_FILE="/certs/public/web-ca.crt.pem"
+fi
+
 # ── 写渲染值（内容一致就不落盘）────────────────────────────────────────────
 TMP="$(mktemp "${CONFIG_DIR}/.value.XXXXXX")"
 trap 'rm -f "${TMP}"' EXIT
@@ -217,6 +224,7 @@ cat >"${TMP}" <<EOF
   "cos_enabled": ${COS_ENABLED},
   "releases_enabled": ${RELEASES_ENABLED},
   "cred_enabled": ${CRED_ENABLED},
+  "cred_trust_anchor_file": "${CRED_TRUST_ANCHOR_FILE}",
   "open_public_base_url": "${OPEN_PUBLIC_BASE_URL:-}",
   "tcr_registry": "${TCR_REGISTRY}",
   "tcr_download_registry": "${TCR_DOWNLOAD_REGISTRY}",

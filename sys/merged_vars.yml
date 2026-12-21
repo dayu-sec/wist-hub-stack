@@ -2,7 +2,7 @@ system:
 - name: WIST_HUB_REGISTRY
   value: ghcr.io/dayu-sec
 - name: WIST_HUB_CTRL_IMAGE_TAG
-  value: v0.10.0-alpha
+  value: v0.11.0-alpha
 - name: WIST_HUB_WEB_IMAGE_TAG
   value: v0.11.0-alpha
 - name: PG_REGISTRY
@@ -23,6 +23,8 @@ system:
   value: 127.0.0.1
 - name: CREDENTIALS_HOST_PORT
   value: 19303
+- name: CREDENTIALS_TRUST_ANCHOR_FILE
+  value: ''
 - name: OPEN_BIND_IP
   value: 127.0.0.1
 - name: OPEN_HOST_PORT

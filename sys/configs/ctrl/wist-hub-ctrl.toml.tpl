@@ -57,6 +57,11 @@ required_roles = ["admin"]
 # 角色 → 有效期上限（秒）：凭据是 cred 签的，但用多久算有效是本服务的决定。
 # download 是给站点的长时间凭证（≤ 30 天），admin 收回 24 小时。
 max_ttl_by_role = { admin = 86400, download = 2592000 }
+{{#if cred_trust_anchor_file}}
+# 向 cred 暴露的信任证书（cred 主动来拉取）：hosts 留空由 cred 回落为该认证系统登记的 host。
+[[credentials.trust_anchors]]
+file = "{{cred_trust_anchor_file}}"
+{{/if}}
 {{/if}}
 
 # 开放面（站点 / 安装脚本）：与控制台分监听。
