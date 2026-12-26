@@ -54,9 +54,9 @@ listen_addr = "0.0.0.0:3103"
 # 摘要表落盘（只存 sha256）；trust-bundle.json 落在同目录（cred 推送的信任锚）。
 store_path = "/var/lib/wist-hub/credentials.json"
 required_roles = ["admin"]
-# 角色 → 有效期上限（秒）：凭据是 cred 签的，但用多久算有效是本服务的决定。
-# download 是给站点的长时间凭证（≤ 30 天），admin 收回 24 小时。
-max_ttl_by_role = { admin = 86400, download = 2592000 }
+# 角色 → 有效期上限（秒）：不配 = 完全采用 cred 签发的 expires_at（cred 的 issue.max_ttl_seconds 管）。
+# 注意：配了会按 issued_at + 上限在验证侧截断，即使 cred 签得更长也会提前失效（多角色取最小）。
+# 默认不在这里收紧；如确实要收紧某角色再显式写（例如 max_ttl_by_role = { admin = 2592000 }）。
 {{#if cred_trust_anchor_file}}
 # 向 cred 暴露的信任证书（cred 主动来拉取）：hosts 留空由 cred 回落为该认证系统登记的 host。
 [[credentials.trust_anchors]]

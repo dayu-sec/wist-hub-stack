@@ -54,6 +54,8 @@ PG 账本的表结构由 ctrl 启动时自动迁移（`sqlx::migrate!`），不�
 | `identity/hub/cred/` | wist-cred 接入命令（join.sh） | ❌（contract） |
 | `data/ctrl/credentials.json` | ctrl（摘要表，只存 sha256） | ❌（backup） |
 | `data/ctrl/trust-bundle.json` | ctrl（cred 推送的 trust bundle / issuer keyset） | ❌（backup） |
+| `data/ctrl/secrets.json` | ctrl（cred 推送的安全资源密文信封） | ❌（backup） |
+| `data/ctrl/secret.key` | ctrl（订阅者 X25519 私钥，0600，自动生成） | ❌（backup） |
 | `.wist/sec-value.yml` | `init-stack.sh` 生成口令；运维补云凭据 | ❌ |
 
 ## 密钥（`.wist/sec-value.yml`，0640）
@@ -83,6 +85,10 @@ ctrl 是 wist-cred 的验证方（X）：cred 通过 mTLS 把授权摘要推到 
 管理面认 `Authorization: Bearer wcr_…`，`read` 角色能认证但进不了管理面（403）。
 开放面（`/open/v1/*`）认 `download` 角色，且凭据必须带 `resources.components`。
 
+令牌有效期由 cred 签发时决定（`issue.max_ttl_seconds`）：模板默认**不**配置
+`max_ttl_by_role`，避免在验证侧把 cred 签的长效令牌提前截断（配了则按 `issued_at + 上限`
+截断，多角色取最小；改配置后需重新 localize 并重启 ctrl 才生效）。
+
 **零信任**：两个面都是逐请求验凭据；绑定内网 IP / 防火墙只是纵深防御。唯一匿名路由是
 `/livez`（只回 `{"status":"ok"}`），容器健康检查也用它（`/healthz` 现在要令牌）。
 
@@ -102,6 +108,9 @@ ctrl 是 wist-cred 的验证方（X）：cred 通过 mTLS 把授权摘要推到 
    > 进程**启动期**加载。首次接入或重新接入后需重启一次 ctrl，之后 cred 会继续推送
    > trust bundle / issuer keyset（落盘 `data/ctrl/trust-bundle.json`），管理面支持
    > Ed25519 与 ECDSA P-384 双格式签名记录。
+   > 安全资源（cred 推送的密文信封）同样在启动期装配：密文落盘 `data/ctrl/secrets.json`、
+   > 订阅者私钥 `data/ctrl/secret.key`（自动生成 0600）；cred 心跳读 `/healthz` 的
+   > `secret_public_key` 自动登记公钥。
 
 4. 验收：带令牌请求 `https://localhost:19443/healthz` 的 `credentials.registered` 非 0
    （同时可看 `trust_bundle_revision` / `issuer_keys_generation` / `supported_signature_algorithms`）；

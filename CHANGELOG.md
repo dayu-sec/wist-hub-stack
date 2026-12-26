@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [0.15.0-alpha] - 2026-12-26
+
+### 变更
+
+- `WIST_HUB_CTRL_IMAGE_TAG` `v0.11.0-alpha` → **`v0.12.0-alpha`**：升级 `wist-cred-peer 0.9`
+  （安全资源订阅：`[credentials].secrets_store_path` / `secrets_key_path`，密文落盘 `data/ctrl/secrets.json`、
+  订阅者私钥 `data/ctrl/secret.key`，`/healthz` 增加 secrets 状态字段）。`WIST_HUB_WEB_IMAGE_TAG` 保持 `v0.11.0-alpha`。
+- `sys/merged_vars.yml` 与 `sys/setting/vars.yml` 同步。
+
+### 修复
+
+- **令牌一天后失效**：模板移除 `max_ttl_by_role = { admin = 86400, download = 2592000 }`。
+  之前 ctrl 在验证侧按 `issued_at + 24h` 截断所有带 `admin` 角色的令牌（即使 cred 签发 30 天也只能用 1 天）；
+  现在不设验证侧上限，有效期完全由 cred 的 `issue.max_ttl_seconds` 决定。
+- 升级注意：需 `gops sys localize` 重渲染 `configs/ctrl/wist-hub-ctrl.toml` 并重启 ctrl；
+  此前签发的 admin 令牌在重启后恢复可用直到 cred 原始 `expires_at`，无需重新签发。
+- README 补充安全资源说明与 `data/ctrl/secrets.json` / `data/ctrl/secret.key` 文件表。
+
 ## [0.14.0-alpha] - 2026-12-21
 
 ### 变更
